@@ -61,6 +61,20 @@
 #define PITCH_SMC_POS_EPS           0.0f
 #define PITCH_SMC_SIGMOID_A         60.0f
 
+/* RC.sw[2] 触发 pitch 往复阶跃时，离上下硬限位保留的软限位余量。
+ * 限位见 gimbal_init()：max_absolute_angle = 0.35f、min_absolute_angle = -0.45f，
+ * 行程 = 0.35 - (-0.45) = 0.80 rad，余量 = 5% * 0.80 = 0.04 rad ≈ 2.3°，
+ * 软限位 = [-0.41, +0.31]，硬限位仍是 gimbal_init() 里的 [-0.45, +0.35]。
+ * 行程改了余量会自动按比例跟着变。 */
+#define PITCH_SWEEP_MARGIN_RATIO    (0.05f)
+
+/* 往返换向判据：实际 Pitch 进到软限位 ±该容差以内，才认为"头到位"，下一次拨动才换向（rad）。
+ * 不能按目标角换向：目标一步 π/6 会先顶到限位，而头还在中间，就会"在中间掉头"。 */
+#define PITCH_SWEEP_ARRIVE_TOL      (0.05f)
+
+/* RC.sw[2] pitch 阶跃测试开关：每跳变一次，pitch 目标角在软限位内往返走 π/6。
+ * 改默认值改这里；调试时也可以在线修改变量本身。 */
+#define PITCH_STEP_TEST_DEFAULT     true
 
 //pitch speed close-loop PID params, max out and max iout
 //pitch 速度环 PID参数以及 PID最大输出，积分输出
@@ -620,5 +634,8 @@ static void gimbal_output_to_motor(gimbal_control_t *gimbal);
 //云台任务结构体
 extern gimbal_control_t gimbal_control;
 extern SMC_Pitch_t smc;
+
+/* RC.sw[2] pitch 阶跃测试开关，定义在 gimbal_task.c */
+extern bool pitch_step_test_enable;
 
 #endif

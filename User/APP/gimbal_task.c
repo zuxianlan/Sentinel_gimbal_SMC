@@ -719,14 +719,88 @@ static void gimbal_mode_change_control_transit(gimbal_control_t* gimbal_mode_cha
 fp32 add_yaw_angle = 0.0f;
 fp32 add_pitch_angle = 0.0f;
 
+/* RC.sw[2] 阶跃测试开关，声明和默认值见 gimbal_task.h */
+bool pitch_step_test_enable = PITCH_STEP_TEST_DEFAULT;
+
 static void gimbal_set_control(gimbal_control_t* set_control)
 {
+    static uint8_t last_sw2 = 0;        /* 上一次的 sw[2] 档位 */
+    static uint8_t sw2_init = 0;        /* 是否已经读到过有效档位 */
+    static fp32 pitch_sweep_dir = 1.0f; /* pitch 往返方向：+1 让 Pitch 增大，-1 反之 */
+    uint8_t sw2;
+
     if (set_control == NULL)
     {
         return;
     }
 
     gimbal_behaviour_control_set(&add_yaw_angle, &add_pitch_angle, set_control);
+
+    /* RC.sw[2] 每跳变一次触发一次 pitch 阶跃（步长固定 π/6）：
+     *   pitch_step_test_enable 使能时，Pitch 目标角走 π/6，到软限位就停住，
+     *   头真的到位之后下一次拨动才反向；关闭时仍跟踪 sw[2] 档位，
+     *   在线打开时不会立刻误触发一次。
+     * 只在遥控器控制模式（GIMBAL_RC，auto_mod = 0，add 是增量）生效，避免干扰自动/视觉目标。
+     * 注意：本工程没有照搬 Sentinel_gimbal_26 把 sw[1]/sw[2] 从行为模式选择里解耦的做法，
+     *       gimbal_behaviour 的模式判断保持原样。好在这里 sw[3] 中位 + sw[1] 下时，
+     *       sw[2] 在上或在下都仍判为 GIMBAL_RC，所以拨 sw[2] 不会把云台切走。 */
+    sw2 = set_control->gimbal_rc_ctrl->RC.sw[2];
+    if (sw2 == RC_SW_UP || sw2 == RC_SW_MID || sw2 == RC_SW_DOWN)
+    {
+        if (sw2_init == 0)
+        {
+            /* 第一次读到有效档位只记录，不触发 */
+            last_sw2 = sw2;
+            sw2_init = 1;
+        }
+        else if (sw2 != last_sw2)
+        {
+            if (pitch_step_test_enable && get_behaviour() == GIMBAL_RC)
+            {
+                /* 本拍 gimbal_absolute_angle_limit 会算出的目标 = absolute_angle_set + add_pitch_angle */
+                fp32 pitch_now_set = set_control->gimbal_pitch_j4310.absolute_angle_set + add_pitch_angle;
+                /* 软限位余量按本车自身行程 (max_absolute_angle - min_absolute_angle) 的比例算 */
+                fp32 pitch_travel = set_control->gimbal_pitch_j4310.max_absolute_angle -
+                                    set_control->gimbal_pitch_j4310.min_absolute_angle;
+                fp32 pitch_margin = PITCH_SWEEP_MARGIN_RATIO * pitch_travel;
+                fp32 pitch_upper = set_control->gimbal_pitch_j4310.max_absolute_angle - pitch_margin;
+                fp32 pitch_lower = set_control->gimbal_pitch_j4310.min_absolute_angle + pitch_margin;
+                fp32 pitch_next;
+
+                if (pitch_upper > pitch_lower)
+                {
+                    /* 换向只看"头是否真的到了软限位"：
+                     * 一步 π/6 约 30°，而本车总行程只有 0.80 rad（约 46°），
+                     * 如果按"目标角"换向，目标会先一步顶到限位、头还在中间时就掉头。 */
+                    fp32 pitch_actual = set_control->gimbal_INS_point->Pitch;
+
+                    if (pitch_actual >= pitch_upper - PITCH_SWEEP_ARRIVE_TOL)
+                    {
+                        pitch_sweep_dir = -1.0f;
+                    }
+                    else if (pitch_actual <= pitch_lower + PITCH_SWEEP_ARRIVE_TOL)
+                    {
+                        pitch_sweep_dir = 1.0f;
+                    }
+
+                    pitch_next = pitch_now_set + pitch_sweep_dir * PI / 6.0f;
+
+                    /* 到软限位就停住，不在这里反向；反向等头到位后由上面的判断决定 */
+                    if (pitch_next > pitch_upper)
+                    {
+                        pitch_next = pitch_upper;
+                    }
+                    else if (pitch_next < pitch_lower)
+                    {
+                        pitch_next = pitch_lower;
+                    }
+
+                    add_pitch_angle += pitch_next - pitch_now_set;
+                }
+            }
+            last_sw2 = sw2;
+        }
+    }
 
     // yaw电机模式控制
     if (set_control->gimbal_second_yaw_GM6020.gimbal_motor_mode == GIMBAL_MOTOR_RAW)
