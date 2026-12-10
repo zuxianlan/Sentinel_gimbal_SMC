@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="Encoding">
+    <file url="file://$PROJECT_DIR$/Core/Src/main.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/APP/INS_task.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/APP/INS_task.h" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/APP/LCD_task.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/APP/chassis_task.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/APP/chassis_task.h" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/APP/gimbal_behaviour.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/APP/gimbal_behaviour.h" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/APP/gimbal_task.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/APP/gimbal_task.h" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/APP/radar_usart.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/APP/shoot_task.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/APP/shoot_task.h" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/APP/uart_send_task.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/APP/vision_task.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/APP/vision_task.h" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Algorithm/Filter/filter.h" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Algorithm/PID/Mathh.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Algorithm/PID/Mathh.h" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Algorithm/PID/PID_control.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Algorithm/PID/PID_control.h" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Algorithm/PID/pid.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Algorithm/VMC/VMC_calc.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Algorithm/VMC/VMC_calc.h" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Algorithm/kalman/kalman_filter.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Algorithm/kalman/kalman_filter.h" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Algorithm/mahony/mahony_filter.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Bsp/bsp_dwt.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Bsp/bsp_usart.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Bsp/can_bsp.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Controller/stm32/stm32.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Controller/stm32/stm32.h" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Devices/BMI088/BMI088driver.h" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Devices/Can_communication/CAN_callback.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Devices/Can_communication/CAN_comm.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Devices/Can_communication/CAN_comm.h" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Devices/Can_communication/CAN_receive.h" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Devices/DM_imu/DM_imu.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Devices/Motor/motor_dji.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Devices/Motor/motor_dji.h" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Devices/Motor/motor_dm.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Devices/Motor/motor_dm.h" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Devices/Motor/shoot_motor.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Devices/Motor/shoot_motor.h" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Devices/TIM/tim_callback.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Devices/remote_control/Transmission_link.h" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Devices/remote_control/crc8_crc16/CRC8_CRC16.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Devices/remote_control/referee.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Devices/remote_control/referee.h" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Devices/remote_control/remote_control.c" charset="GB2312" />
+    <file url="file://$PROJECT_DIR$/User/Lib/user_lib.h" charset="GB2312" />
+  </component>
+</project>

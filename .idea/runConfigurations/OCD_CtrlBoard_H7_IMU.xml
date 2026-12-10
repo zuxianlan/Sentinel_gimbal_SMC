@@ -1,0 +1,10 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration name="OCD CtrlBoard-H7_IMU" type="com.jetbrains.cidr.embedded.openocd.conf.type" factoryName="com.jetbrains.cidr.embedded.openocd.conf.factory" REDIRECT_INPUT="false" ELEVATE="false" USE_EXTERNAL_CONSOLE="false" EMULATE_TERMINAL="false" PASS_PARENT_ENVS_2="true" PROJECT_NAME="CtrlBoard-H7_IMU" TARGET_NAME="CtrlBoard-H7_IMU.elf" version="1" RUN_TARGET_PROJECT_NAME="CtrlBoard-H7_IMU" RUN_TARGET_NAME="CtrlBoard-H7_IMU.elf">
+    <openocd version="1" gdb-port="3333" telnet-port="4444" board-config="C:\Users\lenovo\Desktop\2\Sentinel_gimbal_SP\Sentinel_gimbal_26\daplink.cfg" reset-type="INIT" download-type="UPDATED_ONLY">
+      <debugger kind="GDB" isBundled="true" />
+    </openocd>
+    <method v="2">
+      <option name="CLION.COMPOUND.BUILD" enabled="true" />
+    </method>
+  </configuration>
+</component>
