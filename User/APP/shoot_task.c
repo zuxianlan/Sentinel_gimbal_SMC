@@ -16,6 +16,7 @@
 #include "gimbal_behaviour.h"
 #include "stm32.h"
 #include "vision_task.h"
+#include "Sliding.h"
 /*----------------------------------宏定义---------------------------*/
 #define shoot_laser_on() laser_on()                                              // 激光开启宏定义
 #define shoot_laser_off() laser_off()                                            // 激光关闭宏定义
@@ -82,6 +83,40 @@ fp32 fric;
 /*----------------------------------结构体------------------------------*/
 Shoot_Motor_t trigger_motor;                                  // 拨弹轮数据
 fric_move_t fric_move;                                        // 发射控制
+
+/* Left/right friction wheel velocity Super-Twisting SMC controllers (output in A) */
+cSMC left_fric_smc;
+cSMC right_fric_smc;
+
+/* Online tuning struct for friction wheel Super-Twisting SMC (tuned from Sentinel PID KP=0.40, MAX_OUT=20A) */
+fric_tune_t fric_tune = {
+    .switch_func   = SWITCH_SIGMOID,
+    .J             = 0.01f,    /* Equivalent inertia (with 1/Kt scaling) */
+    .K             = 35.0f,    /* Linear reaching gain (J*K = 0.35 A/(rad/s), matched to Sentinel PID KP=0.40) */
+    .k1            = 50.0f,    /* Super-Twisting |s|^(1/2) gain (J*k1 = 0.50, fast over-bullet recovery) */
+    .k2            = 600.0f,   /* Super-Twisting integral gain (J*k2 = 6.0 A/s, compensates steady-state drag) */
+    .sigmoid_a     = 0.1f,     /* Sigmoid slope: smooth around s=0 to avoid idle chattering */
+    .u_max         = 20.0f,    /* SMC internal limit (A) */
+    .current_limit = 20.0f,    /* Final target current limit (A) */
+};
+
+static void fric_tune_sync(void)
+{
+    cSMC *smcs[2] = { &left_fric_smc, &right_fric_smc };
+    for (int i = 0; i < 2; i++)
+    {
+        if (fric_tune.switch_func <= (uint8_t)SWITCH_SIGN)
+        {
+            smcs[i]->smc.switch_func = (SwitchFunc)fric_tune.switch_func;
+        }
+        if (fric_tune.J >= 0.0f)         smcs[i]->smc.param.J = fric_tune.J;
+        if (fric_tune.K >= 0.0f)         smcs[i]->smc.param.K = fric_tune.K;
+        if (fric_tune.k1 >= 0.0f)        smcs[i]->smc.param.k1 = fric_tune.k1;
+        if (fric_tune.k2 >= 0.0f)        smcs[i]->smc.param.k2 = fric_tune.k2;
+        if (fric_tune.sigmoid_a >= 0.0f) smcs[i]->smc.param.sigmoid_a = fric_tune.sigmoid_a;
+        if (fric_tune.u_max >= 0.0f)     smcs[i]->smc.u_max = fric_tune.u_max;
+    }
+}
 /*----------------------------------外部变量---------------------------*/
 extern ExtY_stm32 stm32_Y_shoot;
 extern ext_power_heat_data_t power_heat_data;//机器人当前的功率状态，主要判断枪口热量
@@ -174,6 +209,16 @@ void Shoot_Init(void)
     Filter_Fourier_Init(&fric_move.right_3508.Filter_Fourier_Omega, 0.0f, 0.0f, Filter_Fourier_Type_LOWPASS, 25.0f, 0.0f, 1000.0f);
     PID_Init(&fric_move.right_3508.motor.PID_Omega, Right_MOTOR_Speed_PID_KP, Right_MOTOR_Speed_PID_KI, Right_MOTOR_Speed_PID_KD, Right_MOTOR_Speed_PID_KF, Right_MOTOR_Speed_PID_MAX_IOUT, Right_MOTOR_Speed_PID_MAX_OUT, 0.01f, Right_MOTOR_Speed_PID_DEAD_ZONE, Right_MOTOR_Speed_I_Variable_Speed_A, Right_MOTOR_Speed_I_Variable_Speed_B, Right_MOTOR_Speed_I_Separate_Threshold, PID_D_First_DISABLE);
 
+    // Initialize left/right friction wheel velocity Super-Twisting SMC
+    cSMC_Init(&left_fric_smc, (SwitchFunc)fric_tune.switch_func, fric_tune.sigmoid_a);
+    cSMC_SetParamVelSuperTwisting(&left_fric_smc,
+                                  fric_tune.J, fric_tune.K, fric_tune.k1, fric_tune.k2,
+                                  fric_tune.u_max, 0.0f);
+    cSMC_Init(&right_fric_smc, (SwitchFunc)fric_tune.switch_func, fric_tune.sigmoid_a);
+    cSMC_SetParamVelSuperTwisting(&right_fric_smc,
+                                  fric_tune.J, fric_tune.K, fric_tune.k1, fric_tune.k2,
+                                  fric_tune.u_max, 0.0f);
+
     // 数据指针获取
     fric_move.shoot_rc = get_remote_control_point();
     fric_move.fric_vt13_ctrl = get_VT13_rc_control_point();
@@ -202,6 +247,8 @@ static void  Shoot_Mode_Change_Transit(void)
     {
         //模式发生切换,pid清除
         stm32_step_shoot_pid_clear();
+        cSMC_Clear(&left_fric_smc);
+        cSMC_Clear(&right_fric_smc);
         fric_move.trigger_motor_dm_normal.Target_Omega = 0.0f;
         fric_move.trigger_motor_dm_normal.Target_Angle = fric_move.trigger_motor_dm_normal.Rx_Data.Now_Angle;
         PID_Set_Integral_Error(&fric_move.trigger_motor_dm_normal.Omega_PID,0.0f);
@@ -211,6 +258,8 @@ static void  Shoot_Mode_Change_Transit(void)
     }
     if (shoot_mode == SHOOT_STOP)
     {
+        cSMC_Clear(&left_fric_smc);
+        cSMC_Clear(&right_fric_smc);
         fric_move.trigger_motor_dm_normal.Target_Omega = 0.0f;
         fric_move.trigger_motor_dm_normal.Target_Angle = fric_move.trigger_motor_dm_normal.Rx_Data.Now_Angle;
         PID_Set_Integral_Error(&fric_move.trigger_motor_dm_normal.Omega_PID,0.0f);
@@ -814,24 +863,69 @@ void Shoot_Control_Loop(void)
  */
 static void fric_control_loop(fric_move_t *fric_move_control_loop)
 {
-    // 速度设置
-    // fric_move_control_loop->speed_set[0] = fric;
-    // fric_move_control_loop->speed_set[1] = -fric;
     fric_move_control_loop->left_3508.motor.Target_Omega = fric;
     fric_move_control_loop->right_3508.motor.Target_Omega = -fric;
-    // pid 计算
-    // stm32_step_shoot_0(fric_move_control_loop->speed_set[0], fric_move_control_loop->motor_fric[0].speed);
-    // stm32_step_shoot_1(fric_move_control_loop->speed_set[1], fric_move_control_loop->motor_fric[1].speed);
 
-    Shoot_Motor_DJI_C620_TIM_Calculate_PeriodElapsedCallback(&fric_move.left_3508);
-    Shoot_Motor_DJI_C620_TIM_Calculate_PeriodElapsedCallback(&fric_move.right_3508);
+    if (fric_move_control_loop->left_3508.motor.CAN_Motor_Status == CAN_Motor_Status_ENABLE &&
+        fric_move_control_loop->right_3508.motor.CAN_Motor_Status == CAN_Motor_Status_ENABLE)
+    {
+        // Fallback to original PID:
+        // Shoot_Motor_DJI_C620_TIM_Calculate_PeriodElapsedCallback(&fric_move.left_3508);
+        // Shoot_Motor_DJI_C620_TIM_Calculate_PeriodElapsedCallback(&fric_move.right_3508);
 
-    // fric_move.fric_CAN_Set_Current[0] = stm32_Y_shoot.out_shoot_0;
-    // fric_move.fric_CAN_Set_Current[1] = stm32_Y_shoot.out_shoot_1;
-    // fric_move.left_3508.Out = stm32_Y_shoot.out_shoot_0;
-    // fric_move.right_3508.Out = stm32_Y_shoot.out_shoot_1;
-    // Motor_C620_Output(&fric_move.left_3508);
-    // Motor_C620_Output(&fric_move.right_3508);
+        fric_tune_sync();
+
+        // Left friction wheel
+        if (fabsf(fric_move_control_loop->left_3508.motor.Target_Omega) < 1e-3f &&
+            fabsf(fric_move_control_loop->left_3508.motor.Rx_Data.Now_Omega) < 5.0f)
+        {
+            cSMC_Clear(&left_fric_smc);
+            fric_move_control_loop->left_3508.motor.Target_Current = 0.0f;
+        }
+        else
+        {
+            cSMC_ErrorUpdateVelocity(&left_fric_smc,
+                                     fric_move_control_loop->left_3508.motor.Target_Omega,
+                                     fric_move_control_loop->left_3508.motor.Rx_Data.Now_Omega);
+            fric_move_control_loop->left_3508.motor.Target_Current = cSMC_SmcCalculate(&left_fric_smc);
+        }
+        Math_Constrain(&fric_move_control_loop->left_3508.motor.Target_Current,
+                       -fric_tune.current_limit,
+                       fric_tune.current_limit);
+        fric_move_control_loop->left_3508.motor.Out =
+            fric_move_control_loop->left_3508.motor.Target_Current * C620_Current_To_Out;
+        Motor_C620_Output(&fric_move_control_loop->left_3508.motor);
+
+        // Right friction wheel
+        if (fabsf(fric_move_control_loop->right_3508.motor.Target_Omega) < 1e-3f &&
+            fabsf(fric_move_control_loop->right_3508.motor.Rx_Data.Now_Omega) < 5.0f)
+        {
+            cSMC_Clear(&right_fric_smc);
+            fric_move_control_loop->right_3508.motor.Target_Current = 0.0f;
+        }
+        else
+        {
+            cSMC_ErrorUpdateVelocity(&right_fric_smc,
+                                     fric_move_control_loop->right_3508.motor.Target_Omega,
+                                     fric_move_control_loop->right_3508.motor.Rx_Data.Now_Omega);
+            fric_move_control_loop->right_3508.motor.Target_Current = cSMC_SmcCalculate(&right_fric_smc);
+        }
+        Math_Constrain(&fric_move_control_loop->right_3508.motor.Target_Current,
+                       -fric_tune.current_limit,
+                       fric_tune.current_limit);
+        fric_move_control_loop->right_3508.motor.Out =
+            fric_move_control_loop->right_3508.motor.Target_Current * C620_Current_To_Out;
+        Motor_C620_Output(&fric_move_control_loop->right_3508.motor);
+    }
+    else
+    {
+        cSMC_Clear(&left_fric_smc);
+        cSMC_Clear(&right_fric_smc);
+        fric_move_control_loop->left_3508.motor.Out = 0.0f;
+        fric_move_control_loop->right_3508.motor.Out = 0.0f;
+        Motor_C620_Output(&fric_move_control_loop->left_3508.motor);
+        Motor_C620_Output(&fric_move_control_loop->right_3508.motor);
+    }
 }
 
 

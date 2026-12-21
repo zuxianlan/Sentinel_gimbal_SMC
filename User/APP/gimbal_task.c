@@ -1151,10 +1151,10 @@ static void gimbal_motor_absolute_angle_control(gimbal_motor_t* gimbal_motor)
                                                        gimbal_motor->absolute_angle_set,
                                                        gimbal_control.gimbal_INS_point->Pitch,
                                                        -gimbal_control.gimbal_INS_point->Gyro[1],
-                                                       gimbal_motor->dm_gimbal_motor.Feedforward_Omega);
+                                                       gimbal_control.gimbal_vision_point->gimbal_pitch_vel);
 
         /* SMC 输出（N·m，u>0 使 Pitch 增大）直接写 4310 的力矩指令 */
-        gimbal_motor->dm_gimbal_motor.Control_Torque = cSMC_SmcCalculate(&pitch_smc);
+        gimbal_motor->dm_gimbal_motor.Control_Torque = cSMC_SmcCalculate(&pitch_smc) + 0.05f*gimbal_control.gimbal_vision_point->gimbal_pitch_acc;
     }
 }
 

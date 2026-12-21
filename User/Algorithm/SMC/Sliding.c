@@ -412,6 +412,38 @@ void cSMC_SetParamSuperTwisting(cSMC *self, float J, float c, float K,
 }
 
 /**
+ * @brief 设置速度环超螺旋滑模（VEL_SUPERTWISTING）参数。
+ *
+ * @param self    控制器对象
+ * @param J       等效转动惯量（含 1/Kt 折算）
+ * @param K       线性趋近项增益（>=0）
+ * @param k1      超螺旋第一增益（>=0）
+ * @param k2      超螺旋第二增益（>=0）
+ * @param u_max   输出限幅
+ * @param vol_eps 速度误差死区
+ */
+void cSMC_SetParamVelSuperTwisting(cSMC *self, float J, float K,
+                                   float k1, float k2, float u_max,
+                                   float vol_eps)
+{
+    if (self == NULL) {
+        return;
+    }
+
+    self->smc.param.J = J;
+    self->smc.param.c = 0.0f;
+    self->smc.param.K = K;
+    self->smc.param.k1 = k1;
+    self->smc.param.k2 = k2;
+    self->smc.error.vol_error_eps = vol_eps;
+    self->smc.flag = VEL_SUPERTWISTING;
+    self->smc.u_max = u_max;
+
+    self->smc.st_integral = 0.0f;
+    self->smc.param_last = self->smc.param;
+}
+
+/**
  * @brief 设置非奇异快速终端滑模（NFTSMC）参数。
  *
  * 滑模面：
@@ -568,7 +600,7 @@ void cSMC_ErrorUpdatePositionWithFeedforward(cSMC *self, float target, float pos
     self->smc.error.tar_differential_second = 0.0f;
 
     self->smc.error.p_error = pos_now - target;
-    self->smc.error.v_error = vol_now + target_vol;
+    self->smc.error.v_error = vol_now - target_vol;
 
     self->smc.error.tar_last = target;
     self->smc.error.p_error_integral += self->smc.error.p_error * SAMPLE_PERIOD;
@@ -967,6 +999,63 @@ float cSMC_SmcCalculate(cSMC *self)
                - frac
                - self->smc.param.K1 * fun
                - self->smc.param.K2 * self->smc.s);
+        break;
+    }
+
+    case VEL_SUPERTWISTING: {
+        float sgn;
+        float sqrt_s_term;
+        float u_unsat;
+        float dv;
+        float du_v;
+        float v_limit;
+
+        /* 死区内冻结积分并输出 J*v，维持对常值风阻/摩擦的补偿 */
+        if (self->smc.error.vol_error_eps > 0.0f &&
+            fabsf(self->smc.error.v_error) < self->smc.error.vol_error_eps) {
+            self->smc.s = 0.0f;
+            u = self->smc.param.J * self->smc.st_integral;
+            break;
+        }
+
+        /* 速度环滑模面：s = ω - ω_d */
+        self->smc.s = self->smc.error.v_error;
+
+        /* 切换函数 G(s)，推荐使用 SWITCH_SIGMOID 抑制空转抖振 */
+        sgn = cSMC_Switching(self, self->smc.s);
+        sqrt_s_term = self->smc.param.k1 * sqrtf(fabsf(self->smc.s)) * sgn;
+
+        /* 先用当前积分计算预输出，做条件积分抗饱和（Anti-windup），
+         * 避免摩擦轮从 0 阶跃启动到目标转速时积分积爆造成超调。 */
+        u_unsat = self->smc.param.J
+                  * (-self->smc.param.K * self->smc.s
+                     - sqrt_s_term
+                     + self->smc.st_integral);
+
+        dv = -self->smc.param.k2 * sgn * SAMPLE_PERIOD;
+        du_v = self->smc.param.J * dv;
+
+        if (!((u_unsat >= self->smc.u_max && du_v > 0.0f) ||
+              (u_unsat <= -self->smc.u_max && du_v < 0.0f))) {
+            self->smc.st_integral += dv;
+        }
+
+        /* 限制积分项上限，保证 J*v 不超过输出限幅 */
+        v_limit = (self->smc.param.J != 0.0f)
+                      ? (self->smc.u_max / fabsf(self->smc.param.J))
+                      : self->smc.u_max;
+        if (self->smc.st_integral > v_limit) {
+            self->smc.st_integral = v_limit;
+        }
+        if (self->smc.st_integral < -v_limit) {
+            self->smc.st_integral = -v_limit;
+        }
+
+        /* u = J*( -K*s - k1*|s|^(1/2)*G(s) + v ) */
+        u = self->smc.param.J
+            * (-self->smc.param.K * self->smc.s
+               - sqrt_s_term
+               + self->smc.st_integral);
         break;
     }
 

@@ -62,7 +62,7 @@
 #define MAX_SPEED 15.0f //-12.0f
 #define MID_SPEED 12.0f //-12.0f
 #define MIN_SPEED 10.0f //-12.0f
-#define Trigger_Speed (13.0f) //-30.0f
+#define Trigger_Speed (7.0f) //-30.0f
 
 #define Motor_RMP_TO_SPEED 0.00290888208665721596153948461415f
 #define Motor_ECD_TO_ANGLE 0.000021305288720633905968306772076277f
@@ -347,6 +347,18 @@ typedef struct
     uint16_t mod;
 } fric_move_t;
 
+typedef struct
+{
+    uint8_t switch_func;       /* 0=SAT, 1=SIGMOID, 2=SIGN */
+    float J;                   /* Equivalent inertia (with 1/Kt scaling) */
+    float K;                   /* Linear reaching gain */
+    float k1;                  /* Super-Twisting first gain (|s|^(1/2) term) */
+    float k2;                  /* Super-Twisting integral gain */
+    float sigmoid_a;           /* Sigmoid slope */
+    float u_max;               /* SMC internal output limit (A) */
+    float current_limit;       /* Final current limit (A) */
+} fric_tune_t;
+
 //射击控制视觉任务
 bool_t shoot_control_vision_task(void);
 void Shoot_set_control(void);
@@ -356,4 +368,5 @@ shoot_mode_e get_shoot_mode(void);
 trigger_motor_mode_e get_trigger_motor_mode(void);
 
 extern fric_move_t fric_move;
+extern fric_tune_t fric_tune;
 #endif

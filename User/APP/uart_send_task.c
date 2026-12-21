@@ -126,7 +126,12 @@ void UART_Send_feedback_update(SEND_Message *sendMessage)
     // sendMessage->v0 = vision_ctr_SP.Rx_data.aim_number;
     send_message.v0 = gimbal_control.gimbal_pitch_j4310.absolute_angle_set;
     send_message.v1 = gimbal_control.gimbal_INS_point->Pitch;
-    sendMessage->v2 = gimbal_control.gimbal_pitch_j4310.dm_gimbal_motor.Rx_Data.Now_Torque;
+    send_message.v2 = -gimbal_control.gimbal_INS_point->Gyro[1];
+    sendMessage->v3 = gimbal_control.gimbal_pitch_j4310.dm_gimbal_motor.Rx_Data.Now_Torque;
+    sendMessage->v4 = gimbal_control.gimbal_vision_point->gimbal_pitch_vel;
+    sendMessage->v5 = gimbal_control.gimbal_pitch_j4310.dm_gimbal_motor.Feedforward_Omega;
+    sendMessage->v6 = gimbal_control.gimbal_vision_point->gimbal_pitch_acc;
+    sendMessage->v7 = gimbal_control.gimbal_pitch_j4310.dm_gimbal_motor.Feedforward_Torque;
 }
 
 

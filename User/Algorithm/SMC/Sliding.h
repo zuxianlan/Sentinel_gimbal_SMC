@@ -189,7 +189,24 @@ typedef enum {
      * 适用：需要有限时间、较强抗扰的位置环。
      * 使用参数：α、γ1、β、γ2、K1、K2、epsilon、limit、u_max、pos_esp。
      */
-    NFTSMC
+    NFTSMC,
+
+    /**
+     * @brief 速度环超螺旋滑模（Velocity Super-Twisting SMC）。
+     *
+     * 滑模面：s = ω - ω_d
+     *
+     * 控制律（带线性项与抗饱和条件积分的速度环超螺旋）：
+     *     u = J * ( -K*s - k1*|s|^(1/2)*G(s) + v )
+     *     v̇ = -k2*G(s)   （输出未朝同方向饱和时才积分，防阶跃启动超调）
+     *
+     * 其中 v 是超螺旋积分状态（st_integral），在线估计风阻、摩擦等负载扰动；
+     * G(s) 由 switch_func 选择（摩擦轮推荐 SWITCH_SIGMOID）。
+     *
+     * 适用：摩擦轮等一阶速度环控制。
+     * 使用参数：J、K、k1、k2、u_max、vol_eps。
+     */
+    VEL_SUPERTWISTING
 } Rmode;
 
 /**
@@ -396,6 +413,27 @@ void cSMC_SetParamEISMC(cSMC *self, float J, float K, float c1, float c2,
 void cSMC_SetParamSuperTwisting(cSMC *self, float J, float c, float K,
                                 float k1, float k2, float u_max,
                                 float pos_esp);
+
+/**
+ * @brief 设置速度环超螺旋滑模（VEL_SUPERTWISTING）参数。
+ *
+ * 滑模面：s = ω - ω_d
+ * 控制律：
+ *     u = J * ( -K*s - k1*|s|^(1/2)*G(s) + v )
+ *     v̇ = -k2*G(s)  （带抗饱和条件积分）
+ * G(s) 由 cSMC_Init / cSMC_SetSwitchFunc 选择。
+ *
+ * @param self    控制器对象
+ * @param J       等效转动惯量（含 1/Kt 折算，使 u 直接对应目标电流/力矩）
+ * @param K       线性趋近项增益（>=0）
+ * @param k1      超螺旋第一增益（|s|^(1/2) 项，>=0）
+ * @param k2      超螺旋第二增益（积分扰动估计项，>=0）
+ * @param u_max   输出限幅
+ * @param vol_eps 速度误差死区（死区内冻结 v 并输出 J*v，一般填 0）
+ */
+void cSMC_SetParamVelSuperTwisting(cSMC *self, float J, float K,
+                                   float k1, float k2, float u_max,
+                                   float vol_eps);
 
 /**
  * @brief 设置非奇异快速终端滑模（NFTSMC）参数。

@@ -53,13 +53,13 @@
  *   a       sigmoid 切换函数斜率，s 的单位是 rad/s+987
  * 改参数只改这里；gimbal_init() 用这些宏初始化 pitch_smc。 */
 #define PITCH_SMC_J                 0.009f
-#define PITCH_SMC_C                 25.0f
-#define PITCH_SMC_K                 100.0f
+#define PITCH_SMC_C                 22.0f
+#define PITCH_SMC_K                 90.0f
 #define PITCH_SMC_K1                10.0f
 #define PITCH_SMC_K2                1000.0f
 #define PITCH_SMC_U_MAX             10.0f
 #define PITCH_SMC_POS_EPS           0.0f
-#define PITCH_SMC_SIGMOID_A         60.0f
+#define PITCH_SMC_SIGMOID_A         40.0f
 
 /* RC.sw[2] 触发 pitch 往复阶跃时，离上下硬限位保留的软限位余量。
  * 限位见 gimbal_init()：max_absolute_angle = 0.35f、min_absolute_angle = -0.45f，
@@ -74,7 +74,7 @@
 
 /* RC.sw[2] pitch 阶跃测试开关：每跳变一次，pitch 目标角在软限位内往返走 π/6。
  * 改默认值改这里；调试时也可以在线修改变量本身。 */
-#define PITCH_STEP_TEST_DEFAULT     true
+#define PITCH_STEP_TEST_DEFAULT     false
 
 //pitch speed close-loop PID params, max out and max iout
 //pitch 速度环 PID参数以及 PID最大输出，积分输出
