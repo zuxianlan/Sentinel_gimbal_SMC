@@ -17,12 +17,12 @@
 #include "vision_task.h"
 #include "smc.h"
 
-//VOFA+·¢ËÍ½á¹¹Ìå
+//VOFA+ï¿½ï¿½ï¿½Í½á¹¹ï¿½ï¿½
 SEND_Message send_message;
 void UART_Send_feedback_update(SEND_Message *sendMessage);
 
 /**
-  * @brief          led RGBÈÎÎñ
+  * @brief          led RGBï¿½ï¿½ï¿½ï¿½
   * @param[in]      pvParameters: NULL
   * @retval         none
   */
@@ -134,7 +134,8 @@ void UART_Send_feedback_update(SEND_Message *sendMessage)
     // sendMessage->v7 = gimbal_control.gimbal_pitch_j4310.dm_gimbal_motor.Feedforward_Torque;
     send_message.v0 = fric_move.left_3508.motor.Target_Omega;
     send_message.v1 = fric_move.left_3508.motor.Rx_Data.Now_Omega;
-    send_message.v2 = 2.0f;
+    send_message.v2 = fric_move.left_3508.motor.Rx_Data.Now_Current;
+    send_message.v3 = fric_move.left_3508.motor.Target_Omega - fric_move.left_3508.motor.Rx_Data.Now_Omega;
 }
 
 

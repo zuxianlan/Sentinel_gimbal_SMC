@@ -1,7 +1,7 @@
 /**
  * @file shoot_task.c
  * @author yuanluochen
- * @brief ÉÚ±ø·¢µ¯ÈÎÎñ£¬½ÓÊÕÊÓ¾õÈÎÎñÖ¸Áî·¢ËÍµ¯Íè
+ * @brief ï¿½Ú±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ñ£¬½ï¿½ï¿½ï¿½ï¿½Ó¾ï¿½ï¿½ï¿½ï¿½ï¿½Ö¸ï¿½î·¢ï¿½Íµï¿½ï¿½ï¿½
  * @version 0.1
  * @date 2023-05-11
  *
@@ -17,58 +17,58 @@
 #include "stm32.h"
 #include "vision_task.h"
 #include "Sliding.h"
-/*----------------------------------ºê¶¨Òå---------------------------*/
-#define shoot_laser_on() laser_on()                                              // ¼¤¹â¿ªÆôºê¶¨Òå
-#define shoot_laser_off() laser_off()                                            // ¼¤¹â¹Ø±Õºê¶¨Òå
-#define BUTTEN_TRIG_PIN HAL_GPIO_ReadPin(BUTTON_TRIG_GPIO_Port, BUTTON_TRIG_Pin) // Î¢¶¯¿ª¹ØIO
-#define trigger_motor(speed) trigger_control.trigger_speed_set = speed           // ¿ªÆô²¦µ¯µç»ú
-/*----------------------------------ÄÚ²¿º¯Êý---------------------------*/
+/*----------------------------------ï¿½ê¶¨ï¿½ï¿½---------------------------*/
+#define shoot_laser_on() laser_on()                                              // ï¿½ï¿½ï¿½â¿ªï¿½ï¿½ï¿½ê¶¨ï¿½ï¿½
+#define shoot_laser_off() laser_off()                                            // ï¿½ï¿½ï¿½ï¿½Ø±Õºê¶¨ï¿½ï¿½
+#define BUTTEN_TRIG_PIN HAL_GPIO_ReadPin(BUTTON_TRIG_GPIO_Port, BUTTON_TRIG_Pin) // Î¢ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½IO
+#define trigger_motor(speed) trigger_control.trigger_speed_set = speed           // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+/*----------------------------------ï¿½Ú²ï¿½ï¿½ï¿½ï¿½ï¿½---------------------------*/
 /**
- * @brief   Éä»÷×´Ì¬»ú
+ * @brief   ï¿½ï¿½ï¿½×´Ì¬ï¿½ï¿½
  */
 static void Shoot_Set_Mode(void);
 /**
- * @brief   Éä»÷Êý¾Ý¸üÐÂ
+ * @brief   ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ý¸ï¿½ï¿½ï¿½
  */
 static void Shoot_Feedback_Update(void);
-/** @brief   Ä¦²ÁÂÖ¿ØÖÆÑ­»·
+/** @brief   Ä¦ï¿½ï¿½ï¿½Ö¿ï¿½ï¿½ï¿½Ñ­ï¿½ï¿½
  */
 static void fric_control_loop(fric_move_t *fric_move_control_loop);
 /**
- * @brief ²¦µ¯ÅÌ¿ØÖÆÑ­»·
+ * @brief ï¿½ï¿½ï¿½ï¿½ï¿½Ì¿ï¿½ï¿½ï¿½Ñ­ï¿½ï¿½
  *
  */
 static void trigger_control_loop(Shoot_Motor_t* trigger_move_control_loop);
 
 /**
- * @brief ÉèÖÃ·¢Éä¿ØÖÆÄ£Ê½
+ * @brief ï¿½ï¿½ï¿½Ã·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä£Ê½
  *
  */
 static void shoot_set_control_mode(fric_move_t* fric_set_control);
 
 /**
- * @brief Éä»÷Ä£Ê½ÇÐ»»Êý¾Ý¹ý¶É
+ * @brief ï¿½ï¿½ï¿½Ä£Ê½ï¿½Ð»ï¿½ï¿½ï¿½ï¿½Ý¹ï¿½ï¿½ï¿½
  *
  */
 static void Shoot_Mode_Change_Transit(void);
 
 /**
- * @brief ÅÐ¶ÏÊÇ·ñ¿¨µ¯
+ * @brief ï¿½Ð¶ï¿½ï¿½Ç·ñ¿¨µï¿½
  *
- * @param trigger_stuck ¿¨µ¯½á¹¹Ìå
- * @return bool_t ·µ»Ø1 ¿¨µ¯ ·µ»Ø0 ²»¿¨µ¯
+ * @param trigger_stuck ï¿½ï¿½ï¿½ï¿½ï¿½á¹¹ï¿½ï¿½
+ * @return bool_t ï¿½ï¿½ï¿½ï¿½1 ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½0 ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
  */
 static void trigger_motor_turn_back(void);
 
 /**
- * @brief ÉèÖÃÉä»÷ÆµÂÊ
+ * @brief ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æµï¿½ï¿½
  *
- * @return float ·µ»ØÄ¿±êËÙ¶È
+ * @return float ï¿½ï¿½ï¿½ï¿½Ä¿ï¿½ï¿½ï¿½Ù¶ï¿½
  */
 float Shoot_Set_freq(bool shoot_flag);
 
 /**
- * @brief  Éä»÷³õÊ¼»¯
+ * @brief  ï¿½ï¿½ï¿½ï¿½ï¿½Ê¼ï¿½ï¿½
  */
 void Shoot_Init(void);
 
@@ -78,26 +78,36 @@ void Shoot_Keep_Alive();
 
 
 
-/*----------------------------------ÄÚ²¿±äÁ¿---------------------------*/
+/*----------------------------------ï¿½Ú²ï¿½ï¿½ï¿½ï¿½ï¿½---------------------------*/
 fp32 fric;
-/*----------------------------------½á¹¹Ìå------------------------------*/
-Shoot_Motor_t trigger_motor;                                  // ²¦µ¯ÂÖÊý¾Ý
-fric_move_t fric_move;                                        // ·¢Éä¿ØÖÆ
+/*----------------------------------ï¿½á¹¹ï¿½ï¿½------------------------------*/
+Shoot_Motor_t trigger_motor;                                  // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+fric_move_t fric_move;                                        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 
 /* Left/right friction wheel velocity Super-Twisting SMC controllers (output in A) */
 cSMC left_fric_smc;
 cSMC right_fric_smc;
 
 /* Online tuning struct for friction wheel Super-Twisting SMC (tuned from Sentinel PID KP=0.40, MAX_OUT=20A) */
+// fric_tune_t fric_tune = {
+//     .switch_func   = SWITCH_SIGMOID,
+//     .J             = 0.01f,    /* Equivalent inertia (with 1/Kt scaling) */
+//     .K             = 35.0f,    /* Linear reaching gain (J*K = 0.35 A/(rad/s), matched to Sentinel PID KP=0.40) */
+//     .k1            = 50.0f,    /* Super-Twisting |s|^(1/2) gain (J*k1 = 0.50, fast over-bullet recovery) */
+//     .k2            = 600.0f,   /* Super-Twisting integral gain (J*k2 = 6.0 A/s, compensates steady-state drag) */
+//     .sigmoid_a     = 0.1f,     /* Sigmoid slope: smooth around s=0 to avoid idle chattering */
+//     .u_max         = 20.0f,    /* SMC internal limit (A) */
+//     .current_limit = 20.0f,    /* Final target current limit (A) */
+// };
 fric_tune_t fric_tune = {
     .switch_func   = SWITCH_SIGMOID,
-    .J             = 0.01f,    /* Equivalent inertia (with 1/Kt scaling) */
-    .K             = 35.0f,    /* Linear reaching gain (J*K = 0.35 A/(rad/s), matched to Sentinel PID KP=0.40) */
-    .k1            = 50.0f,    /* Super-Twisting |s|^(1/2) gain (J*k1 = 0.50, fast over-bullet recovery) */
-    .k2            = 600.0f,   /* Super-Twisting integral gain (J*k2 = 6.0 A/s, compensates steady-state drag) */
-    .sigmoid_a     = 0.1f,     /* Sigmoid slope: smooth around s=0 to avoid idle chattering */
-    .u_max         = 20.0f,    /* SMC internal limit (A) */
-    .current_limit = 20.0f,    /* Final target current limit (A) */
+    .J             = 0.01f,    // ä¿æŒä¸å˜ï¼Œåªè°ƒ K/k1/k2
+    .K             = 18.0f,    // åŽŸ 35.0 â†’ é™åˆ°çº¦ä¸€åŠï¼ˆç­‰æ•ˆåˆšåº¦ 0.18 A/(rad/s)ï¼‰
+    .k1            = 30.0f,    // åŽŸ 50.0 â†’ é™ä½Ž |s|^(1/2) çž¬æ—¶å†²å‡»ï¼ŒæŠ‘åˆ¶è¿‡å†²å›žå¼¹
+    .k2            = 350.0f,   // åŽŸ 600.0 â†’ å‡æ…¢æŽ‰é€Ÿçž¬é—´ç§¯åˆ†ç§¯ç´¯ï¼ˆJ*k2 = 3.5 A/sï¼‰
+    .sigmoid_a     = 0.05f,    // åŽŸ 0.10 â†’ æ‹‰å®½å¹³æ»‘åŒºï¼Œå‡å°ç©ºè½¬é”¯é½¿æŠ–æŒ¯
+    .u_max         = 12.0f,    // åŽŸ 20.0 â†’ ç¨å¾®æ”¶ç´§å†…éƒ¨é™å¹…ï¼Œé˜²æ­¢å•æ‹æ‰“å¤ªçŒ›
+    .current_limit = 12.0f,    // åŽŸ 20.0 â†’ å…ˆé™åˆ° 12Aï¼ˆæˆ– 10Aï¼‰è§‚å¯Ÿæ¢å¤æ³¢å½¢
 };
 
 static void fric_tune_sync(void)
@@ -117,65 +127,65 @@ static void fric_tune_sync(void)
         if (fric_tune.u_max >= 0.0f)     smcs[i]->smc.u_max = fric_tune.u_max;
     }
 }
-/*----------------------------------Íâ²¿±äÁ¿---------------------------*/
+/*----------------------------------ï¿½â²¿ï¿½ï¿½ï¿½ï¿½---------------------------*/
 extern ExtY_stm32 stm32_Y_shoot;
-extern ext_power_heat_data_t power_heat_data;//»úÆ÷ÈËµ±Ç°µÄ¹¦ÂÊ×´Ì¬£¬Ö÷ÒªÅÐ¶ÏÇ¹¿ÚÈÈÁ¿
+extern ext_power_heat_data_t power_heat_data;//ï¿½ï¿½ï¿½ï¿½ï¿½Ëµï¿½Ç°ï¿½Ä¹ï¿½ï¿½ï¿½×´Ì¬ï¿½ï¿½ï¿½ï¿½Òªï¿½Ð¶ï¿½Ç¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 extern uint8_t Motor_Status[15];
 /*---------------------------------------------------------------------*/
-// ¿ØÖÆÄ£Ê½
-shoot_mode_e shoot_mode = SHOOT_STOP;                             // ´Ë´ÎÉä»÷Ä£Ê½
-shoot_mode_e last_shoot_mode = SHOOT_STOP;                        // ÉÏ´ÎÉä»÷Ä£Ê½
-shoot_control_mode_e shoot_control_mode = SHOOT_STOP_CONTROL;     // Éä»÷¿ØÖÆÄ£Ê½
-shoot_init_state_e shoot_init_state = SHOOT_INIT_UNFINISH;        // Éä»÷³õÊ¼»¯Ã¶¾ÙÌå
-shoot_motor_control_mode_e fric_motor_mode = SHOOT_MOTOR_STOP;    // Ä¦²ÁÂÖµç»ú
-shoot_motor_control_mode_e trigger_motor_mode = SHOOT_MOTOR_STOP; // ²¦µ¯ÅÌµç»ú
-shoot_motor_control_mode_e last_trigger_motor_mode = SHOOT_MOTOR_STOP; // ²¦µ¯ÅÌµç»ú
+// ï¿½ï¿½ï¿½ï¿½Ä£Ê½
+shoot_mode_e shoot_mode = SHOOT_STOP;                             // ï¿½Ë´ï¿½ï¿½ï¿½ï¿½Ä£Ê½
+shoot_mode_e last_shoot_mode = SHOOT_STOP;                        // ï¿½Ï´ï¿½ï¿½ï¿½ï¿½Ä£Ê½
+shoot_control_mode_e shoot_control_mode = SHOOT_STOP_CONTROL;     // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä£Ê½
+shoot_init_state_e shoot_init_state = SHOOT_INIT_UNFINISH;        // ï¿½ï¿½ï¿½ï¿½ï¿½Ê¼ï¿½ï¿½Ã¶ï¿½ï¿½ï¿½ï¿½
+shoot_motor_control_mode_e fric_motor_mode = SHOOT_MOTOR_STOP;    // Ä¦ï¿½ï¿½ï¿½Öµï¿½ï¿½
+shoot_motor_control_mode_e trigger_motor_mode = SHOOT_MOTOR_STOP; // ï¿½ï¿½ï¿½ï¿½ï¿½Ìµï¿½ï¿½
+shoot_motor_control_mode_e last_trigger_motor_mode = SHOOT_MOTOR_STOP; // ï¿½ï¿½ï¿½ï¿½ï¿½Ìµï¿½ï¿½
 
 
 /**
- * @brief          Éä»÷ÈÎÎñ£¬¼ä¸ô GIMBAL_CONTROL_TIME 1ms
- * @param[in]      pvParameters: ¿Õ
+ * @brief          ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ñ£¬¼ï¿½ï¿½ GIMBAL_CONTROL_TIME 1ms
+ * @param[in]      pvParameters: ï¿½ï¿½
  * @retval         none
  */
 void Shoot_Task(void const *pvParameters)
 {
     vTaskDelay(GIMBAL_TASK_INIT_TIME);
-    //Éä»÷³õÊ¼»¯
+    //ï¿½ï¿½ï¿½ï¿½ï¿½Ê¼ï¿½ï¿½
     Shoot_Init();
     PID_Set_Integral_Error(&fric_move.trigger_motor_dm_1_to_4.Omega_PID,0.0f);
     PID_Set_Integral_Error(&fric_move.trigger_motor_dm_1_to_4.Angle_PID,0.0f);
     while (1)
     {
-        //ÉèÖÃ·¢ÉäÄ£Ê½
+        //ï¿½ï¿½ï¿½Ã·ï¿½ï¿½ï¿½Ä£Ê½
         Shoot_Set_Mode();
-        // Ä£Ê½ÇÐ»»Êý¾Ý¹ý¶É,Ö÷ÒªPIDÇå³ý£¬·ÀÖ¹Êý¾Ý»ýÀÛÒý·¢µç»ú·´×ª
+        // Ä£Ê½ï¿½Ð»ï¿½ï¿½ï¿½ï¿½Ý¹ï¿½ï¿½ï¿½,ï¿½ï¿½ÒªPIDï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö¹ï¿½ï¿½ï¿½Ý»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½×ª
         Shoot_Mode_Change_Transit();
-        //·¢ÉäÊý¾Ý¸üÐÂ
+        //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ý¸ï¿½ï¿½ï¿½
         Shoot_Feedback_Update();
-        //ÉèÖÃÉä»÷¿ØÖÆÁ¿
+        //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         Shoot_set_control();
-        //Éä»÷¿ØÖÆÑ­»·
+        //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ñ­ï¿½ï¿½
         Shoot_Control_Loop();
-        //ÅÐ¶Ïµç»úÔÚÏß
+        //ï¿½Ð¶Ïµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         Shoot_Keep_Alive();
         vTaskDelay(SHOOT_TASK_DELAY_TIME);
     }
 }
 /**
- * @brief          Éä»÷³õÊ¼»¯£¬³õÊ¼»¯PID£¬Ò£¿ØÆ÷Ö¸Õë£¬µç»úÖ¸Õë
+ * @brief          ï¿½ï¿½ï¿½ï¿½ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê¼ï¿½ï¿½PIDï¿½ï¿½Ò£ï¿½ï¿½ï¿½ï¿½Ö¸ï¿½ë£¬ï¿½ï¿½ï¿½Ö¸ï¿½ï¿½
  * @param[in]      void
- * @retval         ·µ»Ø¿Õ
+ * @retval         ï¿½ï¿½ï¿½Ø¿ï¿½
  */
 void Shoot_Init(void)
 {
     fric_move.laster_add = 0;
     trigger_motor.move_flag = 1;
-    // ³õÊ¼»¯PID
+    // ï¿½ï¿½Ê¼ï¿½ï¿½PID
     stm32_shoot_pid_init();
-    //Ä¦²ÁÂÖµç»úPIDÇå³ý
+    //Ä¦ï¿½ï¿½ï¿½Öµï¿½ï¿½PIDï¿½ï¿½ï¿½
     stm32_step_shoot_pid_clear();
 
-    //µç»ú³õÊ¼»¯
+    //ï¿½ï¿½ï¿½ï¿½ï¿½Ê¼ï¿½ï¿½
     Motor_DM_Normal_Init(&fric_move.trigger_motor_dm_normal, &hfdcan2, 0x33, 0x03, Motor_DM_Control_Method_NORMAL_MIT,4 * PI, 30.0f, 10.0f, 3.0f);
     // Motor_DM_1_To_4_Init(&fric_move.trigger_motor_dm_1_to_4, &hfdcan3, Motor_DM_ID_0x307 , Motor_DM_Control_Method_1_TO_4_OMEGA, 0, 8.3f);
     // Motor_C610_Init(&fric_move.trigger_motor, &hfdcan3, CAN_Motor_ID_0x207, Motor_DJI_Control_Method_OMEGA);
@@ -185,7 +195,7 @@ void Shoot_Init(void)
     fric_move.right_3508.motor.Gearbox_Rate = 1.0f;
 
 
-    //²¦µ¯ÅÌPID³õÊ¼»¯
+    //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½PIDï¿½ï¿½Ê¼ï¿½ï¿½
     PID_Init(&fric_move.trigger_motor_dm_normal.Angle_PID, Trigger_MOTOR_Angle_PID_KP, Trigger_MOTOR_Angle_PID_KI,
                  Trigger_MOTOR_Angle_PID_KD, Trigger_MOTOR_Angle_PID_KF, Trigger_MOTOR_Angle_PID_MAX_IOUT,
                  Trigger_MOTOR_Angle_PID_MAX_OUT, 0.01f, Trigger_MOTOR_Angle_PID_DEAD_ZONE,
@@ -201,11 +211,11 @@ void Shoot_Init(void)
     // PID_Init(&fric_move.trigger_motor.PID_Angle, Trigger_MOTOR_Angle_PID_KP, Trigger_MOTOR_Angle_PID_KI, Trigger_MOTOR_Angle_PID_KD, Trigger_MOTOR_Angle_PID_KF, Trigger_MOTOR_Angle_PID_MAX_IOUT, Trigger_MOTOR_Angle_PID_MAX_OUT, 0.01f, Trigger_MOTOR_Angle_PID_DEAD_ZONE, Trigger_MOTOR_Angle_I_Variable_Speed_A, Trigger_MOTOR_Angle_I_Variable_Speed_B, Trigger_MOTOR_Angle_I_Separate_Threshold, PID_D_First_DISABLE);
     // PID_Init(&fric_move.trigger_motor.PID_Omega, Trigger_MOTOR_Speed_PID_KP, Trigger_MOTOR_Speed_PID_KI, Trigger_MOTOR_Speed_PID_KD, Trigger_MOTOR_Speed_PID_KF, Trigger_MOTOR_Speed_PID_MAX_IOUT, Trigger_MOTOR_Speed_PID_MAX_OUT, 0.01f, Trigger_MOTOR_Speed_PID_DEAD_ZONE, Trigger_MOTOR_Speed_I_Variable_Speed_A, Trigger_MOTOR_Speed_I_Variable_Speed_B, Trigger_MOTOR_Speed_I_Separate_Threshold, PID_D_First_DISABLE);
 
-    //×óÄ¦²ÁÂÖÂË²¨Æ÷ PID³õÊ¼»¯
+    //ï¿½ï¿½Ä¦ï¿½ï¿½ï¿½ï¿½ï¿½Ë²ï¿½ï¿½ï¿½ PIDï¿½ï¿½Ê¼ï¿½ï¿½
     Filter_Fourier_Init(&fric_move.left_3508.Filter_Fourier_Omega, 0.0f, 0.0f, Filter_Fourier_Type_LOWPASS, 25.0f, 0.0f, 1000.0f);
     PID_Init(&fric_move.left_3508.motor.PID_Omega, Left_MOTOR_Speed_PID_KP, Left_MOTOR_Speed_PID_KI, Left_MOTOR_Speed_PID_KD, Left_MOTOR_Speed_PID_KF, Left_MOTOR_Speed_PID_MAX_IOUT, Left_MOTOR_Speed_PID_MAX_OUT, 0.01f, Left_MOTOR_Speed_PID_DEAD_ZONE, Left_MOTOR_Speed_I_Variable_Speed_A, Left_MOTOR_Speed_I_Variable_Speed_B, Left_MOTOR_Speed_I_Separate_Threshold, PID_D_First_DISABLE);
 
-    //ÓÒÄ¦²ÁÂÖÂË²¨Æ÷ PID³õÊ¼»¯
+    //ï¿½ï¿½Ä¦ï¿½ï¿½ï¿½ï¿½ï¿½Ë²ï¿½ï¿½ï¿½ PIDï¿½ï¿½Ê¼ï¿½ï¿½
     Filter_Fourier_Init(&fric_move.right_3508.Filter_Fourier_Omega, 0.0f, 0.0f, Filter_Fourier_Type_LOWPASS, 25.0f, 0.0f, 1000.0f);
     PID_Init(&fric_move.right_3508.motor.PID_Omega, Right_MOTOR_Speed_PID_KP, Right_MOTOR_Speed_PID_KI, Right_MOTOR_Speed_PID_KD, Right_MOTOR_Speed_PID_KF, Right_MOTOR_Speed_PID_MAX_IOUT, Right_MOTOR_Speed_PID_MAX_OUT, 0.01f, Right_MOTOR_Speed_PID_DEAD_ZONE, Right_MOTOR_Speed_I_Variable_Speed_A, Right_MOTOR_Speed_I_Variable_Speed_B, Right_MOTOR_Speed_I_Separate_Threshold, PID_D_First_DISABLE);
 
@@ -219,24 +229,24 @@ void Shoot_Init(void)
                                   fric_tune.J, fric_tune.K, fric_tune.k1, fric_tune.k2,
                                   fric_tune.u_max, 0.0f);
 
-    // Êý¾ÝÖ¸Õë»ñÈ¡
+    // ï¿½ï¿½ï¿½ï¿½Ö¸ï¿½ï¿½ï¿½È¡
     fric_move.shoot_rc = get_remote_control_point();
     fric_move.fric_vt13_ctrl = get_VT13_rc_control_point();
-    // »ñÈ¡ÊÓ¾õ¿ØÖÆÖ¸Õë
+    // ï¿½ï¿½È¡ï¿½Ó¾ï¿½ï¿½ï¿½ï¿½ï¿½Ö¸ï¿½ï¿½
     fric_move.shoot_vision_control = get_vision_shoot_point();
     trigger_motor.blocking_angle_set = 0;
-    // ÂË²¨³õÊ¼»¯
+    // ï¿½Ë²ï¿½ï¿½ï¿½Ê¼ï¿½ï¿½
     const static fp32 fric_1_order_filter[1] = {0.1666666667f};
     const static fp32 fric_2_order_filter[1] = {0.1666666667f};
     first_order_filter_init(&fric_move.fric1_cmd_slow_set_speed, SHOOT_CONTROL_TIME, fric_1_order_filter);
     first_order_filter_init(&fric_move.fric2_cmd_slow_set_speed, SHOOT_CONTROL_TIME, fric_2_order_filter);
 
-    //³õÊ¼»¯¿¨µ¯×´Ì¬Îª²»¿¨µ¯
+    //ï¿½ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½×´Ì¬Îªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     trigger_motor.stuck_state = UNSTUCK;
     fric_move.trigger_motor_mode = TRIGGER_OMEGA;
-    // ³õÊ¼»¯¿¨µ¯Ê±¼äÎª0
+    // ï¿½ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½Îª0
     trigger_motor.stuck_time = 0;
-    // ³õÊ¼»¯¿¨µ¯»Ø²¦Ê±¼äÎª0
+    // ï¿½ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ø²ï¿½Ê±ï¿½ï¿½Îª0
     trigger_motor.reverse_time = 0;
     Shoot_Feedback_Update();
 }
@@ -245,7 +255,7 @@ static void  Shoot_Mode_Change_Transit(void)
 {
     if (last_shoot_mode != shoot_mode)
     {
-        //Ä£Ê½·¢ÉúÇÐ»»,pidÇå³ý
+        //Ä£Ê½ï¿½ï¿½ï¿½ï¿½ï¿½Ð»ï¿½,pidï¿½ï¿½ï¿½
         stm32_step_shoot_pid_clear();
         cSMC_Clear(&left_fric_smc);
         cSMC_Clear(&right_fric_smc);
@@ -272,14 +282,14 @@ static void  Shoot_Mode_Change_Transit(void)
     //     stm32_step_shoot_pid_clear();
     // }
 }
-/*							¿¨µ¯ÅÐ¶Ïº¯Êý
-**				ÀûÓÃ±êÖ¾Î»Í¨¹ýÊ±¼ä½øÐÐ×´Ì¬ÅÐ¶Ï
+/*							ï¿½ï¿½ï¿½ï¿½ï¿½Ð¶Ïºï¿½ï¿½ï¿½
+**				ï¿½ï¿½ï¿½Ã±ï¿½Ö¾Î»Í¨ï¿½ï¿½Ê±ï¿½ï¿½ï¿½ï¿½ï¿½×´Ì¬ï¿½Ð¶ï¿½
 */
 static void trigger_motor_turn_back(void)
 {
     float motor_error = Math_Modulus_Normalization(
         fric_move.trigger_motor_dm_normal.Target_Angle - fric_move.trigger_motor_dm_normal.Rx_Data.Now_Angle, 2 * PI);
-    //¸ù¾ÝµçÁ÷Öµ¡¢½Ç¶ÈºÍÊ±¼äÅÐ¶ÏÊÇ·ñ¿¨µ¯
+    //ï¿½ï¿½ï¿½Ýµï¿½ï¿½ï¿½Öµï¿½ï¿½ï¿½Ç¶Èºï¿½Ê±ï¿½ï¿½ï¿½Ð¶ï¿½ï¿½Ç·ñ¿¨µï¿½
     if(fabsf(fric_move.trigger_motor_dm_normal.Control_Torque) > 6.0f )
         // (motor_error > 0.0f && motor_error >= 4 * PI / BULLET_Number))
     {
@@ -295,7 +305,7 @@ static void trigger_motor_turn_back(void)
     {
         fric_move.stuck_time = 0;
     }
-    //¿¨µ¯»Ø²¦Ê±¼ä
+    //ï¿½ï¿½ï¿½ï¿½ï¿½Ø²ï¿½Ê±ï¿½ï¿½
     if(fric_move.stuck_state == STUCK)
     {
         fric_move.reverse_time ++;
@@ -310,14 +320,14 @@ static void trigger_motor_turn_back(void)
 }
 
 /**
- * @brief          Éä»÷Êý¾Ý¸üÐÂ
+ * @brief          ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ý¸ï¿½ï¿½ï¿½
  * @param[in]      void
  * @retval         void
  */
 static void Shoot_Feedback_Update(void)
 {
     uint8_t i;
-    // ÂË²¨????>²¦µ¯ÂÖ
+    // ï¿½Ë²ï¿½????>ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     static fp32 speed_fliter_1 = 0.0f;
     static fp32 speed_fliter_2 = 0.0f;
     static fp32 speed_fliter_3 = 0.0f;
@@ -326,7 +336,7 @@ static void Shoot_Feedback_Update(void)
     speed_fliter_2 = speed_fliter_3;
     speed_fliter_3 = speed_fliter_2 * fliter_num[0] + speed_fliter_1 * fliter_num[1] + (trigger_motor.shoot_motor_measure->speed_rpm * Motor_RMP_TO_SPEED) * fliter_num[2];
     trigger_motor.speed = speed_fliter_3;
-    // µç»úÈ¦ÊýÖØÖÃ£¬ ÒòÎªÊä³öÖáÐý×ªÒ»È¦£¬ µç»úÖáÐý×ª 36È¦£¬½«µç»úÖáÊý¾Ý´¦Àí³ÉÊä³öÖáÊý¾Ý£¬ÓÃÓÚ¿ØÖÆÊä³öÖá½Ç¶È
+    // ï¿½ï¿½ï¿½È¦ï¿½ï¿½ï¿½ï¿½ï¿½Ã£ï¿½ ï¿½ï¿½Îªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½×ªÒ»È¦ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½×ª 36È¦ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ý´ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ý£ï¿½ï¿½ï¿½ï¿½Ú¿ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ç¶ï¿½
     if (trigger_motor.shoot_motor_measure->ecd - trigger_motor.shoot_motor_measure->last_ecd > Half_ecd_range)
     {
         trigger_motor.ecd_count--;
@@ -343,9 +353,9 @@ static void Shoot_Feedback_Update(void)
     {
         trigger_motor.ecd_count = FULL_COUNT - 1;
     }
-    // ¼ÆËãÊä³öÖá½Ç¶È
+    // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ç¶ï¿½
     trigger_motor.angle = (trigger_motor.ecd_count * ecd_range + trigger_motor.shoot_motor_measure->ecd) * Motor_ECD_TO_ANGLE;
-    // Ä¦²ÁÂÖ??>ËÙ¶È´¦Àí
+    // Ä¦ï¿½ï¿½ï¿½ï¿½??>ï¿½Ù¶È´ï¿½ï¿½ï¿½
     for (i = 0; i < 2; i++)
     {
         fric_move.motor_fric[i].speed = 0.000415809748903494517209f * fric_move.motor_fric[i].fric_motor_measure->speed_rpm;
@@ -402,7 +412,7 @@ static void shoot_set_control_mode(fric_move_t *fric_set_control)
         auto_shoot = false;
     }
     fric_move.auto_shoot = auto_shoot;
-    // ¸ù¾ÝÒ£¿ØÆ÷¿ª¹ØÉèÖÃ·¢Éä¿ØÖÆÄ£Ê½
+    // ï¿½ï¿½ï¿½ï¿½Ò£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ã·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä£Ê½
      if (switch_is_down(fric_set_control->shoot_rc->RC.sw[3])
          &&switch_is_down(fric_set_control->shoot_rc->RC.sw[1])
          &&switch_is_down(fric_set_control->shoot_rc->RC.sw[2])
@@ -417,7 +427,7 @@ static void shoot_set_control_mode(fric_move_t *fric_set_control)
         && switch_is_down(fric_set_control->shoot_rc->RC.sw[4])
         ) {
          if (can_comm.Rx_Data.through_flag != true){
-             // ×Ô¶¯¿ØÖÆÄ£Ê½
+             // ï¿½Ô¶ï¿½ï¿½ï¿½ï¿½ï¿½Ä£Ê½
              shoot_control_mode = SHOOT_AUTO_CONTROL;//SHOOT_AUTO_CONTROL;
          }
          else {
@@ -442,12 +452,12 @@ static void shoot_set_control_mode(fric_move_t *fric_set_control)
         && switch_is_up(fric_set_control->shoot_rc->RC.sw[4])
        )
     {
-        // Ò£¿ØÆ÷¿ØÖÆÄ£Ê½
+        // Ò£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä£Ê½
         shoot_control_mode = SHOOT_RC_CONTROL;
     }
     // else if (toe_is_error(DBUS_TOE))
     // {
-    //     // Ò£¿ØÆ÷±¨´í´¦Àí
+    //     // Ò£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     //     shoot_control_mode = SHOOT_STOP_CONTROL;
     // }
     else
@@ -459,20 +469,20 @@ static void shoot_set_control_mode(fric_move_t *fric_set_control)
 }
 
 /**
- * @brief          Éä»÷Ä£Ê½ÉèÖÃ
+ * @brief          ï¿½ï¿½ï¿½Ä£Ê½ï¿½ï¿½ï¿½ï¿½
  * @param[in]      void
- * @retval         ·µ»ØÎÞ
+ * @retval         ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
  */
 uint8_t mode1 = 0;
 
 static void Shoot_Set_Mode(void)
 {
-    //ÉèÖÃ·¢Éä¿ØÖÆÄ£Ê½
+    //ï¿½ï¿½ï¿½Ã·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä£Ê½
     shoot_set_control_mode(&fric_move);
-    //±£ÁôÉÏ´ÎÉä»÷Ä£Ê½
+    //ï¿½ï¿½ï¿½ï¿½ï¿½Ï´ï¿½ï¿½ï¿½ï¿½Ä£Ê½
     last_shoot_mode = shoot_mode;
 
-    //¸üÐÂµ±Ç°Éä»÷Ä£Ê½
+    //ï¿½ï¿½ï¿½Âµï¿½Ç°ï¿½ï¿½ï¿½Ä£Ê½
     static uint8_t shoot_flag = 0;
     if (fric_move.fric_vt13_ctrl->mouse_left == 1)
     {
@@ -482,7 +492,7 @@ static void Shoot_Set_Mode(void)
     {
         shoot_flag = 0;
     }
-    //ÅÐ¶Ïµ±Ç°Ç¹¿ÚÈÈÁ¿ÊÇ·ñ¼´½«µ½´ï×î´óÖµ
+    //ï¿½Ð¶Ïµï¿½Ç°Ç¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ç·ñ¼´½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Öµ
     if (fric_move.power_heat_limit_max - power_heat_data.shooter_17mm_1_heat >= GUARD_MAX_ALLOW_MUZZLE_HEAT_ERR0R)
     {
         if (fric_move.power_heat_limit_max - power_heat_data.shooter_17mm_1_heat <= GUARD_MAX_ALLOW_MUZZLE_HEAT_ERR0R
@@ -494,32 +504,32 @@ static void Shoot_Set_Mode(void)
         {
             fric_move.power_heat_flag = 0;
         }
-        // ¸ù¾Ý¿ØÖÆÄ£Ê½ÉèÖÃ·¢ÉäÄ£Ê½
+        // ï¿½ï¿½ï¿½Ý¿ï¿½ï¿½ï¿½Ä£Ê½ï¿½ï¿½ï¿½Ã·ï¿½ï¿½ï¿½Ä£Ê½
         if (shoot_control_mode == SHOOT_AUTO_CONTROL)
         {
             if (fric_move.shoot_vision_control->shoot_command == SHOOT_ATTACK)
             {
-                // ÉèÖÃ·¢ÉäÄ£Ê½£¬¿ªÄ¦²ÁÂÖ£¬²¦µ¯ÅÌ
+                // ï¿½ï¿½ï¿½Ã·ï¿½ï¿½ï¿½Ä£Ê½ï¿½ï¿½ï¿½ï¿½Ä¦ï¿½ï¿½ï¿½Ö£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
                 shoot_mode = SHOOT_BULLET_AUTO;
                 // shoot_mode = SHOOT_BULLET_SINGLE_AUTO;
             }
             else if (fric_move.shoot_vision_control->shoot_command == SHOOT_SINGLE_ATTTACK)
             {
-                //ÉèÖÃµ¥·¢Ä£Ê½£¬¿ªÆô
+                //ï¿½ï¿½ï¿½Ãµï¿½ï¿½ï¿½Ä£Ê½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
                 shoot_mode = SHOOT_BULLET_SINGLE_AUTO;
             }
             else
             {
-                // ÆäËû×´Ì¬Ä¦²ÁÂÖÒ»Ö±¿ªÆô
-                // ÉèÖÃ×¼±¸·¢ÉäÄ£Ê½£¬¿ªÄ¦²ÁÂÖ
+                // ï¿½ï¿½ï¿½ï¿½×´Ì¬Ä¦ï¿½ï¿½ï¿½ï¿½Ò»Ö±ï¿½ï¿½ï¿½ï¿½
+                // ï¿½ï¿½ï¿½ï¿½×¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä£Ê½ï¿½ï¿½ï¿½ï¿½Ä¦ï¿½ï¿½ï¿½ï¿½
                 shoot_mode = SHOOT_READY;
             }
         }
         else if (shoot_control_mode == SHOOT_RC_CONTROL)
         {
-            // ´ËÊ±ÉÚ±øÎªÒ£¿ØÆ÷¿ØÖÆÄ£Ê½£¬Éä»÷ÊÖ¶¯
+            // ï¿½ï¿½Ê±ï¿½Ú±ï¿½ÎªÒ£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä£Ê½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö¶ï¿½
             shoot_mode = SHOOT_READY;
-            // ¿ØÖÆ·¢Éä
+            // ï¿½ï¿½ï¿½Æ·ï¿½ï¿½ï¿½
             if (fric_move.shoot_vision_control->shoot_command == SHOOT_ATTACK)
             {
                 shoot_mode = SHOOT_READY;
@@ -549,8 +559,8 @@ static void Shoot_Set_Mode(void)
             // }
             else
             {
-                // ÆäËû×´Ì¬Ä¦²ÁÂÖÒ»Ö±¿ªÆô
-                // ÉèÖÃ×¼±¸·¢ÉäÄ£Ê½£¬¿ªÄ¦²ÁÂÖ
+                // ï¿½ï¿½ï¿½ï¿½×´Ì¬Ä¦ï¿½ï¿½ï¿½ï¿½Ò»Ö±ï¿½ï¿½ï¿½ï¿½
+                // ï¿½ï¿½ï¿½ï¿½×¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä£Ê½ï¿½ï¿½ï¿½ï¿½Ä¦ï¿½ï¿½ï¿½ï¿½
                 shoot_mode = SHOOT_READY;
             }
         }
@@ -565,15 +575,15 @@ static void Shoot_Set_Mode(void)
     }
     else
     {
-        //¼´½«µ½´ï×î´óÖµ£¬Í£Ö¹·¢Éä
+        //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Öµï¿½ï¿½Í£Ö¹ï¿½ï¿½ï¿½ï¿½
         if (shoot_control_mode == SHOOT_AUTO_CONTROL)
         {
-            //Èç¹ûÎª×Ô¶¯¿ØÖÆÄ£Ê½ÔòÍ£Ö¹²¦µ¯
+            //ï¿½ï¿½ï¿½Îªï¿½Ô¶ï¿½ï¿½ï¿½ï¿½ï¿½Ä£Ê½ï¿½ï¿½Í£Ö¹ï¿½ï¿½ï¿½ï¿½
             shoot_mode = SHOOT_BULLET_AUTO;//SHOOT_READY;
         }
         else if (shoot_control_mode == SHOOT_RC_CONTROL)
         {
-            //Èç¹ûÎªÒ£¿ØÆ÷¿ØÖÆÄ£Ê½£¬ÔòÍ£Ö¹Ò»ÇÐ
+            //ï¿½ï¿½ï¿½ÎªÒ£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä£Ê½ï¿½ï¿½ï¿½ï¿½Í£Ö¹Ò»ï¿½ï¿½
             shoot_mode = SHOOT_BULLET_AUTO;//SHOOT_READY;
         }
         else if (shoot_control_mode == SHOOT_STOP_CONTROL)
@@ -589,7 +599,7 @@ static void Shoot_Set_Mode(void)
 
 /**
  *
- * @brief       Ò£¿ØÆ÷¿ØÖÆ£¬µ¥·¢ÉèÖÃ
+ * @brief       Ò£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
  */
 void Shoot_Single_Control(void)
 {
@@ -639,52 +649,52 @@ void Shoot_Single_Control(void)
 }
 
 /**
- * @brief       ÉèÖÃËùÓÐµç»ú¿ØÖÆÄ£Ê½
+ * @brief       ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ðµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä£Ê½
  * @param[in]   void
- * @retval      ·µ»ØÎÞ
+ * @retval      ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
  */
 void Shoot_set_all_motor_mode(void)
 {
     last_trigger_motor_mode = trigger_motor_mode;
     if (shoot_mode == SHOOT_BULLET_AUTO)
     {
-        //ÅäÖÃÄ¦²ÁÂÖµç»úºÍ²¦µ¯ÅÌµç»ú×ª¶¯
+        //ï¿½ï¿½ï¿½ï¿½Ä¦ï¿½ï¿½ï¿½Öµï¿½ï¿½ï¿½Í²ï¿½ï¿½ï¿½ï¿½Ìµï¿½ï¿½×ªï¿½ï¿½
         fric_motor_mode = SHOOT_MOTOR_RUN;
         trigger_motor_mode = SHOOT_MOTOR_RUN_AUTO;
     }
     else if (shoot_mode == SHOOT_BULLET_RC)
     {
-        //ÅäÖÃÄ¦²ÁÂÖµç»úºÍ²¦µ¯ÅÌµç»ú×ª¶¯
+        //ï¿½ï¿½ï¿½ï¿½Ä¦ï¿½ï¿½ï¿½Öµï¿½ï¿½ï¿½Í²ï¿½ï¿½ï¿½ï¿½Ìµï¿½ï¿½×ªï¿½ï¿½
         fric_motor_mode = SHOOT_MOTOR_RUN;
         trigger_motor_mode = SHOOT_MOTOR_RUN;
     }
     else if (shoot_mode == SHOOT_BULLET_LEVEL_CTR)
     {
-        //ÅäÖÃÄ¦²ÁÂÖµç»úºÍ²¦µ¯ÅÌµç»ú×ª¶¯
+        //ï¿½ï¿½ï¿½ï¿½Ä¦ï¿½ï¿½ï¿½Öµï¿½ï¿½ï¿½Í²ï¿½ï¿½ï¿½ï¿½Ìµï¿½ï¿½×ªï¿½ï¿½
         fric_motor_mode = SHOOT_MOTOR_RUN;
         trigger_motor_mode = SHOOT_MOTOR_LEVEL_CTR;
     }
     else if (shoot_mode == SHOOT_BULLET_SINGLE)
     {
-        //ÅäÖÃÄ¦²ÁÂÖµç»ú×ª¶¯ºÍ²¦µ¯µ¥·¢
+        //ï¿½ï¿½ï¿½ï¿½Ä¦ï¿½ï¿½ï¿½Öµï¿½ï¿½×ªï¿½ï¿½ï¿½Í²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         fric_motor_mode = SHOOT_MOTOR_RUN;
         trigger_motor_mode = SHOOT_MOTOR_SINGLE_RUN;
     }
     else if (shoot_mode == SHOOT_READY)
     {
-        // ÅäÖÃÄ¦²ÁÂÖµç»ú×ª¶¯£¬²¦µ¯ÅÌµç»ú²»×ª
+        // ï¿½ï¿½ï¿½ï¿½Ä¦ï¿½ï¿½ï¿½Öµï¿½ï¿½×ªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ìµï¿½ï¿½ï¿½ï¿½×ª
         fric_motor_mode = SHOOT_MOTOR_RUN;
         trigger_motor_mode = SHOOT_MOTOR_STOP;
     }
     else if (shoot_mode == SHOOT_BULLET_SINGLE_AUTO)
     {
-        //ÅäÖÃÄ¦²ÁÂÖµç»ú×ª¶¯ºÍ²¦µ¯µ¥·¢
+        //ï¿½ï¿½ï¿½ï¿½Ä¦ï¿½ï¿½ï¿½Öµï¿½ï¿½×ªï¿½ï¿½ï¿½Í²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         fric_motor_mode = SHOOT_MOTOR_RUN;
         trigger_motor_mode = SHOOT_MOTOR_SINGLE_RUN;
     }
     else if (shoot_mode == SHOOT_STOP)
     {
-        //ÅäÖÃÄ¦²ÁÂÖµç»úºÍ²¦µ¯ÅÌµç»úÍ£×ª
+        //ï¿½ï¿½ï¿½ï¿½Ä¦ï¿½ï¿½ï¿½Öµï¿½ï¿½ï¿½Í²ï¿½ï¿½ï¿½ï¿½Ìµï¿½ï¿½Í£×ª
         fric_motor_mode = SHOOT_MOTOR_STOP;
         trigger_motor_mode = SHOOT_MOTOR_STOP;
     }
@@ -698,24 +708,24 @@ void Shoot_set_all_motor_mode(void)
 
 /**
  *
- * @brief       ÉèÖÃÉä»÷¿ØÖÆÁ¿
+ * @brief       ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
  * @param[in]   void
- * @retval      ·µ»ØÎÞ
+ * @retval      ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
  */
 void Shoot_set_control(void)
 {
-    //¿ØÖÆÄ£Ê½·ÖÅä
+    //ï¿½ï¿½ï¿½ï¿½Ä£Ê½ï¿½ï¿½ï¿½ï¿½
     Shoot_set_all_motor_mode();
 
-    //¸ù¾Ýµç»úÄ£Ê½ÅäÖÃµç»ú×ª¶¯ËÙ¶È
+    //ï¿½ï¿½ï¿½Ýµï¿½ï¿½Ä£Ê½ï¿½ï¿½ï¿½Ãµï¿½ï¿½×ªï¿½ï¿½ï¿½Ù¶ï¿½
     switch (fric_motor_mode)
     {
         case SHOOT_MOTOR_RUN:
-            //ÅäÖÃµç»ú×ª¶¯
+            //ï¿½ï¿½ï¿½Ãµï¿½ï¿½×ªï¿½ï¿½
             fric = FRIC_MOTOR_RUN_SPEED;
             break;
         case SHOOT_MOTOR_STOP:
-            //ÅäÖÃµç»úÍ£×ª
+            //ï¿½ï¿½ï¿½Ãµï¿½ï¿½Í£×ª
             fric = FRIC_MOTOR_STOP_SPEED;
             break;
     }
@@ -828,38 +838,38 @@ void Shoot_set_control(void)
 }
 
 /**
- * @brief          ²¦µ¯ÂÖÑ­»·
+ * @brief          ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ñ­ï¿½ï¿½
  * @param[in]      void
- * @retval         ·µ»ØÎÞ
+ * @retval         ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
  */
 void Shoot_Control_Loop(void)
 {
 
-    // pid¼ÆËã
-    fric_control_loop(&fric_move);        // Ä¦²ÁÂÖ¿ØÖÆ
-    // trigger_control_loop(&trigger_motor); // ²¦µ¯ÅÌ¿ØÖÆ
+    // pidï¿½ï¿½ï¿½ï¿½
+    fric_control_loop(&fric_move);        // Ä¦ï¿½ï¿½ï¿½Ö¿ï¿½ï¿½ï¿½
+    // trigger_control_loop(&trigger_motor); // ï¿½ï¿½ï¿½ï¿½ï¿½Ì¿ï¿½ï¿½ï¿½
 
-    //·¢µ¯Í£Ö¹
+    //ï¿½ï¿½ï¿½ï¿½Í£Ö¹
 
-    trigger_motor_turn_back(); //ÅÐ¶ÏÊÇ·ñ¿¨µ¯
+    trigger_motor_turn_back(); //ï¿½Ð¶ï¿½ï¿½Ç·ñ¿¨µï¿½
 
-    //¿¨µ¯»Ø²¦
+    //ï¿½ï¿½ï¿½ï¿½ï¿½Ø²ï¿½
     if(fric_move.stuck_state == STUCK)
     {
         // fric_move.trigger_motor_dm_normal.Motor_DM_Control_Method = Motor_DM_Control_Method_ANGLE;
-        trigger_control_loop(&trigger_motor); // ²¦µ¯ÅÌ¿ØÖÆ
+        trigger_control_loop(&trigger_motor); // ï¿½ï¿½ï¿½ï¿½ï¿½Ì¿ï¿½ï¿½ï¿½
 
     }
     else
     {
         // fric_move.trigger_motor_dm_normal.Motor_DM_Control_Method = Motor_DM_Control_Method_OMEGA;
-        trigger_control_loop(&trigger_motor); // ²¦µ¯ÅÌ¿ØÖÆ
+        trigger_control_loop(&trigger_motor); // ï¿½ï¿½ï¿½ï¿½ï¿½Ì¿ï¿½ï¿½ï¿½
     }
 
 }
 
 /**
- * @brief  Ä¦²ÁÂÖ¿ØÖÆÑ­»·
+ * @brief  Ä¦ï¿½ï¿½ï¿½Ö¿ï¿½ï¿½ï¿½Ñ­ï¿½ï¿½
  */
 static void fric_control_loop(fric_move_t *fric_move_control_loop)
 {
@@ -869,10 +879,10 @@ static void fric_control_loop(fric_move_t *fric_move_control_loop)
     if (fric_move_control_loop->left_3508.motor.CAN_Motor_Status == CAN_Motor_Status_ENABLE &&
         fric_move_control_loop->right_3508.motor.CAN_Motor_Status == CAN_Motor_Status_ENABLE)
     {
-        // Fallback to original PID:
-        // Shoot_Motor_DJI_C620_TIM_Calculate_PeriodElapsedCallback(&fric_move.left_3508);
-        // Shoot_Motor_DJI_C620_TIM_Calculate_PeriodElapsedCallback(&fric_move.right_3508);
-
+#if (FRIC_CTRL_MODE == FRIC_CTRL_PID)
+        Shoot_Motor_DJI_C620_TIM_Calculate_PeriodElapsedCallback(&fric_move.left_3508);
+        Shoot_Motor_DJI_C620_TIM_Calculate_PeriodElapsedCallback(&fric_move.right_3508);
+#elif (FRIC_CTRL_MODE == FRIC_CTRL_SMC)
         fric_tune_sync();
 
         // Left friction wheel
@@ -916,6 +926,9 @@ static void fric_control_loop(fric_move_t *fric_move_control_loop)
         fric_move_control_loop->right_3508.motor.Out =
             fric_move_control_loop->right_3508.motor.Target_Current * C620_Current_To_Out;
         Motor_C620_Output(&fric_move_control_loop->right_3508.motor);
+#else
+#error "Invalid FRIC_CTRL_MODE: use FRIC_CTRL_PID or FRIC_CTRL_SMC"
+#endif
     }
     else
     {
@@ -972,17 +985,17 @@ static void trigger_control_loop(Shoot_Motor_t* trigger_move_control_loop)
 }
 
 
-//Éä»÷¿ØÖÆÊÓ¾õ
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ó¾ï¿½
 bool_t shoot_control_vision_task(void)
 {
     // if (shoot_mode == SHOOT_INIT || shoot_control_mode == SHOOT_INIT || toe_is_error(DBUS_TOE))
     // {
-    //     //Éä»÷³õÊ¼»¯Ä£Ê½£¬Ò£¿ØÆ÷ÎÞÐÅºÅ£¬Í£Ö¹ÔËÐÐ
+    //     //ï¿½ï¿½ï¿½ï¿½ï¿½Ê¼ï¿½ï¿½Ä£Ê½ï¿½ï¿½Ò£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ÅºÅ£ï¿½Í£Ö¹ï¿½ï¿½ï¿½ï¿½
     //     return 0;
     // }
     if (shoot_mode == SHOOT_INIT || shoot_control_mode == SHOOT_INIT)
     {
-        //Éä»÷³õÊ¼»¯Ä£Ê½£¬Ò£¿ØÆ÷ÎÞÐÅºÅ£¬Í£Ö¹ÔËÐÐ
+        //ï¿½ï¿½ï¿½ï¿½ï¿½Ê¼ï¿½ï¿½Ä£Ê½ï¿½ï¿½Ò£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ÅºÅ£ï¿½Í£Ö¹ï¿½ï¿½ï¿½ï¿½
         return 0;
     }
     else
@@ -1020,7 +1033,7 @@ void Shoot_Keep_Alive(void)
     }
 }
 
-// µ¥µ¯Éä»÷ÉèÖÃ
+// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 void Shoot_Single_Set(float frequency, fric_move_t *fric_Single)
 {
     int16_t dt;
@@ -1044,12 +1057,12 @@ float Shoot_Set_freq(bool shoot_flag)
     float d = 10.0f;
     static float shoot_speed = 0.0f, target_speed = 0.0f;
     if(shoot_time == 0){
-        /*·½°¸¶þ£º¸ù¾ÝÈÈÁ¿ÉÏÏÞºÍÀäÈ´¾ö¶¨Éä»÷²ßÂÔ£¬¼ÆËãµÃµ±Éä»÷Ê±¼äÎªm£¨ÈÈÁ¿ÉÏÏÞ£©+1*a£¨ÀäÈ´ËÙÂÊ£©Ê±»ù±¾¿ÉÒÔÄ¨³ýÀäÈ´ÓÅÏÈºÍ±¬·¢ÓÅµÄ²î¾à£¬¼´Á½Õß¸÷¼¶¶ÔÓ¦ÉäËÙÏà½ü
-                 µ±kÔö´óÊ±£¬²î¾àÉä»÷ÆµÂÊ²î¾àÖ÷ÒªÌåÏÖÔÚµÍµÈ¼¶£¨±¬·¢¸ß£¬ÀäÈ´µÍ£©£¬µÈ¼¶Ô½¸ßÓ°ÏìÔ½Ð¡¡£±¬·¢Ä£Ê½ÏÂ¸÷µÈ¼¶ÉäÆµ¸ü¼Ó¾ùÔÈÇÒ³ÖÐøÊ±¼ä¸ü³¤£¬
-                 ÀäÈ´Ä£Ê½ÕýºÃÏà·´£¬µÍµÈ¼¶ÉäÆµµÍ£¬¸ßµÈ¼¶ÉäÆµ¸ßÇÒ³ÖÐøÊ±¼ä¶Ì£¬¿ÉÁé»îÑ¡Ôñm+k*a*/
+        /*ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Þºï¿½ï¿½ï¿½È´ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ô£ï¿½ï¿½ï¿½ï¿½ï¿½Ãµï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½Îªmï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Þ£ï¿½+1*aï¿½ï¿½ï¿½ï¿½È´ï¿½ï¿½ï¿½Ê£ï¿½Ê±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä¨ï¿½ï¿½ï¿½ï¿½È´ï¿½ï¿½ï¿½ÈºÍ±ï¿½ï¿½ï¿½ï¿½ÅµÄ²ï¿½à£¬ï¿½ï¿½ï¿½ï¿½ï¿½ß¸ï¿½ï¿½ï¿½ï¿½ï¿½Ó¦ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+                 ï¿½ï¿½kï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æµï¿½Ê²ï¿½ï¿½ï¿½ï¿½Òªï¿½ï¿½ï¿½ï¿½ï¿½ÚµÍµÈ¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ß£ï¿½ï¿½ï¿½È´ï¿½Í£ï¿½ï¿½ï¿½ï¿½È¼ï¿½Ô½ï¿½ï¿½Ó°ï¿½ï¿½Ô½Ð¡ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä£Ê½ï¿½Â¸ï¿½ï¿½È¼ï¿½ï¿½ï¿½Æµï¿½ï¿½ï¿½Ó¾ï¿½ï¿½ï¿½ï¿½Ò³ï¿½ï¿½ï¿½Ê±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+                 ï¿½ï¿½È´Ä£Ê½ï¿½ï¿½ï¿½ï¿½ï¿½à·´ï¿½ï¿½ï¿½ÍµÈ¼ï¿½ï¿½ï¿½Æµï¿½Í£ï¿½ï¿½ßµÈ¼ï¿½ï¿½ï¿½Æµï¿½ï¿½ï¿½Ò³ï¿½ï¿½ï¿½Ê±ï¿½ï¿½Ì£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ñ¡ï¿½ï¿½m+k*a*/
         ShootTime = (heat + 2 * cooling_value) * 10;
         Math_Constrain(&ShootTime,0,10000);
-        //·Ö¼¶ÉäËÙ
+        //ï¿½Ö¼ï¿½ï¿½ï¿½ï¿½ï¿½
         if(heat < 60){
             shoot_speed = (10 * heat - cooling_value - 3 * d) / (d * (ShootTime / 100.0f)) + cooling_value / d;
         }

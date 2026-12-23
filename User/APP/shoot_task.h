@@ -1,7 +1,7 @@
 /**
  * @file shoot_task.h
  * @author yuanluochen
- * @brief ÉÚ±ø·¢µ¯ÈÎÎñ½ÓÊÕÊÓ¾õÈÎÎñÖ¸Áî·¢ËÍµ¯Íè
+ * @brief ï¿½Ú±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ó¾ï¿½ï¿½ï¿½ï¿½ï¿½Ö¸ï¿½î·¢ï¿½Íµï¿½ï¿½ï¿½
  * @version 0.1
  * @date 2023-05-11
  *
@@ -20,31 +20,36 @@
 #include "vision_task.h"
 #include "shoot_motor.h"
 
-//Éä»÷Ò£¿ØÆ÷¿ØÖÆÄ¦²ÁÂÖÍ¨µÀ
+//ï¿½ï¿½ï¿½Ò£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä¦ï¿½ï¿½ï¿½ï¿½Í¨ï¿½ï¿½
 #define SHOOT_MODE_CHANNEL 1
-//Éä»÷Ò£¿ØÆ÷¿ØÖÆ²¦µ¯ÅÌÍ¨µÀ
+//ï¿½ï¿½ï¿½Ò£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ²ï¿½ï¿½ï¿½ï¿½ï¿½Í¨ï¿½ï¿½
 #define SHOOT_TRIGGER_CHANNEL 1
-//Éä»÷Ò£¿ØÆ÷¿ØÖÆÉä»÷¿ØÖÆ·½Ê½µÄÍ¨µÀ
+//ï¿½ï¿½ï¿½Ò£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ·ï¿½Ê½ï¿½ï¿½Í¨ï¿½ï¿½
 #define SHOOT_CONTROL_CHANNEL 1
 
-//·¢ÉäÈÎÎñÑÓÊ±Ê±¼ä 1ms
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê±Ê±ï¿½ï¿½ 1ms
 #define SHOOT_TASK_DELAY_TIME 1
 
-// ·¢ÉäÈÎÎñÊ±¼ä×ª»¯ Ãë×ªºÁÃë
+// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½×ªï¿½ï¿½ ï¿½ï¿½×ªï¿½ï¿½ï¿½ï¿½
 #define SHOOT_TASK_S_TO_MS(x) ((int32_t)((x * 1p000.0f) / (SHOOT_TASK_DELAY_TIME)))
 
-//·¢ÉäÈÎÎñ×î´óÊ±¼ä£¬ÒÔÃëÎªµ¥Î» 20 s
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ä£¬ï¿½ï¿½ï¿½ï¿½Îªï¿½ï¿½Î» 20 s
 #define SHOOT_TASK_MAX_INIT_TIME 10
 
-//Ä¦²ÁÂÖµç»ú×ªËÙ
+//Ä¦ï¿½ï¿½ï¿½Öµï¿½ï¿½×ªï¿½ï¿½
 #define FRIC_MOTOR_RUN_SPEED 630 //590 //630
-//Ä¦²ÁÂÖµç»úÍ£Ö¹×ªËÙ
+//Ä¦ï¿½ï¿½ï¿½Öµï¿½ï¿½Í£Ö¹×ªï¿½ï¿½
 #define FRIC_MOTOR_STOP_SPEED 0
 
-//²¦µ¯ÅÌµç»ú×ªËÙ
+/* Friction wheel velocity controller select: FRIC_CTRL_PID or FRIC_CTRL_SMC */
+#define FRIC_CTRL_PID  0
+#define FRIC_CTRL_SMC  1
+#define FRIC_CTRL_MODE FRIC_CTRL_SMC
+
+//ï¿½ï¿½ï¿½ï¿½ï¿½Ìµï¿½ï¿½×ªï¿½ï¿½
 #define TRIGGER_MOTOR_RUN_SPEED 12.0
 #define TRIGGER_MOTOR_FRUN_SPEED -10.0
-//²¦µ¯ÅÌµç»úÍ£×ª
+//ï¿½ï¿½ï¿½ï¿½ï¿½Ìµï¿½ï¿½Í£×ª
 #define TRIGGER_MOTOR_STOP_SPEED 0
 
 #define GIMBAL_ModeChannel  1
@@ -71,20 +76,20 @@
 #define Half_ecd_range 395  //395  7796
 #define ecd_range 8191
 
-//ÉÚ±øÈÈÁ¿ÉÏÏÞ
+//ï¿½Ú±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 #define GUARD_MAX_MUZZLE_HEAT 240
 
-//ÉÚ±øÇ¹¿ÚÈÈÁ¿¾àÀë×î´óÖµ×î´óÔÊÐíÎó²î
+//ï¿½Ú±ï¿½Ç¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Öµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 #define GUARD_MAX_ALLOW_MUZZLE_HEAT_ERR0R 10
 
-//¿¨µ¯µçÁ÷
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 #define STUCK_CURRENT 7000
-//¿¨µ¯Ê±¼ä
+//ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½
 #define STUCK_TIME 800
-//»Ø²¦Ê±¼ä
+//ï¿½Ø²ï¿½Ê±ï¿½ï¿½
 #define REVERSE_TIME 110
 
-//²¦µ¯²¦³ÝÊý
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 #define BULLET_Number 10
 
 #define Trigger_MOTOR_Angle_PID_KP 25.0f
@@ -185,41 +190,41 @@ typedef enum
     SHOOT_BULLET_LEVEL_CTR,
     SHOOT_BULLET_SINGLE,
     SHOOT_DONE,
-    SHOOT_INIT, //³õÊ¼»¯Ä£Ê½
+    SHOOT_INIT, //ï¿½ï¿½Ê¼ï¿½ï¿½Ä£Ê½
 } shoot_mode_e;
 
-//µç»ú¿ØÖÆÄ£Ê½
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä£Ê½
 typedef enum
 {
-    SHOOT_MOTOR_RUN,  // µç»úÔËÐÐ
+    SHOOT_MOTOR_RUN,  // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     SHOOT_MOTOR_LEVEL_CTR,
     SHOOT_MOTOR_RUN_AUTO,
     SHOOT_MOTOR_SINGLE_RUN,
     SHOOT_MOTOR_SINGLE_RUN_AUTO,
     SHOOT_MOTOR_STUCK_BACK,
-    SHOOT_MOTOR_STOP, // µç»úÍ£Ö¹
+    SHOOT_MOTOR_STOP, // ï¿½ï¿½ï¿½Í£Ö¹
 
 } shoot_motor_control_mode_e;
 
 
 typedef enum
 {
-    SHOOT_AUTO_CONTROL,    //×Ô¶¯¿ØÖÆÄ£Ê½
-    SHOOT_RC_CONTROL,      //Ò£¿ØÆ÷¿ØÖÆÄ£Ê½
-    SHOOT_INIT_CONTROL,    //³õÊ¼»¯¿ØÖÆÄ£Ê½
-    SHOOT_STOP_CONTROL,    //Í£Ö¹¿ØÖÆÄ£Ê½
+    SHOOT_AUTO_CONTROL,    //ï¿½Ô¶ï¿½ï¿½ï¿½ï¿½ï¿½Ä£Ê½
+    SHOOT_RC_CONTROL,      //Ò£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä£Ê½
+    SHOOT_INIT_CONTROL,    //ï¿½ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä£Ê½
+    SHOOT_STOP_CONTROL,    //Í£Ö¹ï¿½ï¿½ï¿½ï¿½Ä£Ê½
 }shoot_control_mode_e;
 
-// ¿¨µ¯×´Ì¬
+// ï¿½ï¿½ï¿½ï¿½×´Ì¬
 typedef enum
 {
-    STUCK,   // ¿¨µ¯
-    UNSTUCK, // ²»¿¨µ¯
+    STUCK,   // ï¿½ï¿½ï¿½ï¿½
+    UNSTUCK, // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 } stuck_state_e;
 
 typedef struct
 {
-    //PID½á¹¹Ìå
+    //PIDï¿½á¹¹ï¿½ï¿½
 
     //PidTypeDef motor_pid;
 
@@ -251,9 +256,9 @@ typedef struct
     fp32 blocking_angle_current;
     int8_t blocking_ecd_count;
 
-    stuck_state_e stuck_state; // ¿¨µ¯×´Ì¬
-    fp32 stuck_time;           // ¿¨µ¯Ê±¼ä
-    fp32 reverse_time;         // ¿¨µ¯»Ø²¦Ê±¼ä
+    stuck_state_e stuck_state; // ï¿½ï¿½ï¿½ï¿½×´Ì¬
+    fp32 stuck_time;           // ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½
+    fp32 reverse_time;         // ï¿½ï¿½ï¿½ï¿½ï¿½Ø²ï¿½Ê±ï¿½ï¿½
 
     uint16_t heat;
     uint16_t bulletspeed;
@@ -271,21 +276,21 @@ typedef struct
     uint16_t rc_key_time;
 } fric_Motor_t;
 
-//Î¢¶¯¿ª¹Ø×´Ì¬
+//Î¢ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½×´Ì¬
 typedef enum
 {
-    PRESS = GPIO_PIN_RESET,   // °´ÏÂ
-    RELEASE = GPIO_PIN_SET, // ËÉ¿ª
+    PRESS = GPIO_PIN_RESET,   // ï¿½ï¿½ï¿½ï¿½
+    RELEASE = GPIO_PIN_SET, // ï¿½É¿ï¿½
 } micro_switch_state_e;
 
-//³õÊ¼»¯×´Ì¬
+//ï¿½ï¿½Ê¼ï¿½ï¿½×´Ì¬
 typedef enum
 {
-    SHOOT_INIT_FINISH,   // ³õÊ¼»¯Íê³É
-    SHOOT_INIT_UNFINISH, // ³õÊ¼»¯Î´Íê³É
+    SHOOT_INIT_FINISH,   // ï¿½ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½ï¿½
+    SHOOT_INIT_UNFINISH, // ï¿½ï¿½Ê¼ï¿½ï¿½Î´ï¿½ï¿½ï¿½
 } shoot_init_state_e;
 
-//²¦µ¯¿ØÖÆ·½Ê½
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ·ï¿½Ê½
 typedef enum
 {
     TRIGGER_OMEGA = 0,
@@ -300,18 +305,18 @@ typedef struct
     Shoot_Motor_DJI_C620 left_3508;
     Shoot_Motor_DJI_C620 right_3508;
 
-    const RC_ctrl_t *shoot_rc;            // Ò£¿ØÆ÷
-    // VT13Ò£¿ØÆ÷Ö¸Õë
+    const RC_ctrl_t *shoot_rc;            // Ò£ï¿½ï¿½ï¿½ï¿½
+    // VT13Ò£ï¿½ï¿½ï¿½ï¿½Ö¸ï¿½ï¿½
     const VT13_RC_True_t *fric_vt13_ctrl;
-    const shoot_vision_control_t *shoot_vision_control; // ÊÓ¾õ¿ØÖÆÖ¸Õë
+    const shoot_vision_control_t *shoot_vision_control; // ï¿½Ó¾ï¿½ï¿½ï¿½ï¿½ï¿½Ö¸ï¿½ï¿½
 
     trigger_motor_mode_e trigger_motor_mode;
-    shoot_mode_e fric_mode;               // ·¢ÉäÄ£Ê½
-    shoot_mode_e last_fric_mode;          // ÉÏÒ»´ÎµÄ·¢ÉäÄ£Ê½
-    fric_Motor_t motor_fric[2];           // ×óÓÒÄ¦²ÁÂÖ
+    shoot_mode_e fric_mode;               // ï¿½ï¿½ï¿½ï¿½Ä£Ê½
+    shoot_mode_e last_fric_mode;          // ï¿½ï¿½Ò»ï¿½ÎµÄ·ï¿½ï¿½ï¿½Ä£Ê½
+    fric_Motor_t motor_fric[2];           // ï¿½ï¿½ï¿½ï¿½Ä¦ï¿½ï¿½ï¿½ï¿½
 
-    first_order_filter_type_t fric1_cmd_slow_set_speed; // Ä¦²ÁÂÖÒ»½×µÍÍ¨
-    first_order_filter_type_t fric2_cmd_slow_set_speed; // Ä¦²ÁÂÖÒ»½×µÍÍ¨
+    first_order_filter_type_t fric1_cmd_slow_set_speed; // Ä¦ï¿½ï¿½ï¿½ï¿½Ò»ï¿½×µï¿½Í¨
+    first_order_filter_type_t fric2_cmd_slow_set_speed; // Ä¦ï¿½ï¿½ï¿½ï¿½Ò»ï¿½×µï¿½Í¨
 
     fp32 angle[2];
     int16_t ecd_count[2];
@@ -327,13 +332,13 @@ typedef struct
     int flag[2];
     int laster_add;
 
-    uint8_t shoot_flag;  //Á¬·¢±êÖ¾Î»
+    uint8_t shoot_flag;  //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö¾Î»
     uint8_t last_shoot_flag;
     uint8_t flag1;
 
-    stuck_state_e stuck_state; // ¿¨µ¯×´Ì¬
-    fp32 stuck_time;           // ¿¨µ¯Ê±¼ä
-    fp32 reverse_time;         // ¿¨µ¯»Ø²¦Ê±¼ä
+    stuck_state_e stuck_state; // ï¿½ï¿½ï¿½ï¿½×´Ì¬
+    fp32 stuck_time;           // ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½
+    fp32 reverse_time;         // ï¿½ï¿½ï¿½ï¿½ï¿½Ø²ï¿½Ê±ï¿½ï¿½
     uint32_t Last_Single_Shoot_Time;
     shoot_motor_control_mode_e trigger_motor_control_mode;
 
@@ -359,7 +364,7 @@ typedef struct
     float current_limit;       /* Final current limit (A) */
 } fric_tune_t;
 
-//Éä»÷¿ØÖÆÊÓ¾õÈÎÎñ
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ó¾ï¿½ï¿½ï¿½ï¿½ï¿½
 bool_t shoot_control_vision_task(void);
 void Shoot_set_control(void);
 void Shoot_Single_Set(float frequency, fric_move_t *fric_Single);
