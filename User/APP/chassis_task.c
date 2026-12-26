@@ -2,7 +2,7 @@
   ****************************(C) COPYRIGHT 2019 DJI****************************
   * @file       chassis.c/h
   * @brief      chassis control task,
-  *             µ×ÅÌ¿ØÖÆÈÎÎñ
+  *             åº•ç›˜æ§åˆ¶ä»»åŠ¡
   * @note       
   * @history
   *  Version    Date            Author          Modification
@@ -22,14 +22,14 @@
 #include "cmsis_os.h"
 
 #include "arm_math.h"
-#include "PID_Control.h"
+#include "PID_control.h"
 #include "remote_control.h"
 #include "CAN_receive.h"
 
-#include "ins_task.h"
+#include "INS_task.h"
 #include "referee.h"
 #include "bsp_usart.h"
-#include "can_comm.h"
+#include "CAN_comm.h"
 #include "vofa.h"
 
 int anglesr;
@@ -49,9 +49,9 @@ int anglesr;
 #if INCLUDE_uxTaskGetStackHighWaterMark
 uint32_t chassis_high_water;
 #endif
-//µ×ÅÌÔË¶¯Êı¾İ
+//åº•ç›˜è¿åŠ¨æ•°æ®
 chassis_move_t chassis_move;
-//VOFA+·¢ËÍ½á¹¹Ìå
+//VOFA+å‘é€ç»“æ„ä½“
 SEND_Message send_message_1;
 
 
@@ -59,20 +59,20 @@ extern gimbal_control_t gimbal_control;
 
 
 /**
-  * @brief          µ×ÅÌÈÎÎñ£¬¼ä¸ô CHASSIS_CONTROL_TIME_MS 2ms
-  * @param[in]      pvParameters: ¿Õ
+  * @brief          åº•ç›˜ä»»åŠ¡ï¼Œé—´éš” CHASSIS_CONTROL_TIME_MS 2ms
+  * @param[in]      pvParameters: ç©º
   * @retval         none
   */
 void chassis_task(void)
 {
-    //¿ÕÏĞÒ»¶ÎÊ±¼ä
+    //ç©ºé—²ä¸€æ®µæ—¶é—´
     vTaskDelay(CHASSIS_TASK_INIT_TIME);
 
 
     while (1)
     {
 
-        //ÏµÍ³ÑÓÊ±
+        //ç³»ç»Ÿå»¶æ—¶
         osDelay(1);
     }
 }

@@ -1,17 +1,17 @@
-#include "PID_Control.h"
+#include "PID_control.h"
 
 
 /**
- * @brief PID³õÊ¼»¯
+ * @brief PIDåˆå§‹åŒ–
  *
- * @param pid PID¿ØÖÆÆ÷Ö¸Õë
- * @param K_P PÖµ
- * @param K_I IÖµ
- * @param K_D DÖµ
- * @param K_F Ç°À¡
- * @param I_Out_Max »ı·ÖÏŞ·ù
- * @param Out_Max Êä³öÏŞ·ù
- * @param D_T Ê±¼äÆ¬³¤¶È
+ * @param pid PIDæ§åˆ¶å™¨æŒ‡é’ˆ
+ * @param K_P På€¼
+ * @param K_I Iå€¼
+ * @param K_D Då€¼
+ * @param K_F å‰é¦ˆ
+ * @param I_Out_Max ç§¯åˆ†é™å¹…
+ * @param Out_Max è¾“å‡ºé™å¹…
+ * @param D_T æ—¶é—´ç‰‡é•¿åº¦
  */
 void PID_Init(PID_control* pid, float K_P, float K_I, float K_D, float K_F, float I_Out_Max, float Out_Max, float D_T, float Dead_Zone, float I_Variable_Speed_A, float I_Variable_Speed_B, float I_Separate_Threshold, Enum_PID_D_First D_First)
 {
@@ -30,10 +30,10 @@ void PID_Init(PID_control* pid, float K_P, float K_I, float K_D, float K_F, floa
 }
 
 /**
- * @brief »ñÈ¡»ı·ÖÎó²î
+ * @brief è·å–ç§¯åˆ†è¯¯å·®
  *
- * @param pid PID¿ØÖÆÆ÷Ö¸Õë
- * @return float »ı·ÖÎó²î
+ * @param pid PIDæ§åˆ¶å™¨æŒ‡é’ˆ
+ * @return float ç§¯åˆ†è¯¯å·®
  */
 float PID_Get_Integral_Error(PID_control* pid)
 {
@@ -41,10 +41,10 @@ float PID_Get_Integral_Error(PID_control* pid)
 }
 
 /**
- * @brief »ñÈ¡Êä³öÖµ
+ * @brief è·å–è¾“å‡ºå€¼
  *
- * @param pid PID¿ØÖÆÆ÷Ö¸Õë
- * @return float Êä³öÖµ
+ * @param pid PIDæ§åˆ¶å™¨æŒ‡é’ˆ
+ * @return float è¾“å‡ºå€¼
  */
 float PID_Get_Out(PID_control* pid)
 {
@@ -52,13 +52,13 @@ float PID_Get_Out(PID_control* pid)
 }
 
 /**
- * @brief Éè¶¨PIDµÄP
+ * @brief è®¾å®šPIDçš„P
  *
- * @param pid PID¿ØÖÆÆ÷Ö¸Õë
- * @param K_P PIDµÄP
- * @param K_I PIDµÄI
- * @param K_D PIDµÄD
- * @param K_F PIDµÄF
+ * @param pid PIDæ§åˆ¶å™¨æŒ‡é’ˆ
+ * @param K_P PIDçš„P
+ * @param K_I PIDçš„I
+ * @param K_D PIDçš„D
+ * @param K_F PIDçš„F
  */
 void PID_Set_K_P_I_D_F(PID_control* pid, float K_P,float K_I,float K_D,float K_F)
 {
@@ -69,10 +69,10 @@ void PID_Set_K_P_I_D_F(PID_control* pid, float K_P,float K_I,float K_D,float K_F
 }
 
 /**
- * @brief Éè¶¨»ı·ÖÏŞ·ù, 0Îª²»ÏŞÖÆ
+ * @brief è®¾å®šç§¯åˆ†é™å¹…, 0ä¸ºä¸é™åˆ¶
  *
- * @param pid PID¿ØÖÆÆ÷Ö¸Õë
- * @param I_Out_Max »ı·ÖÏŞ·ù, 0Îª²»ÏŞÖÆ
+ * @param pid PIDæ§åˆ¶å™¨æŒ‡é’ˆ
+ * @param I_Out_Max ç§¯åˆ†é™å¹…, 0ä¸ºä¸é™åˆ¶
  */
 void PID_Set_I_Out_Max(PID_control* pid, float I_Out_Max)
 {
@@ -80,10 +80,10 @@ void PID_Set_I_Out_Max(PID_control* pid, float I_Out_Max)
 }
 
 /**
- * @brief Éè¶¨Êä³öÏŞ·ù, 0Îª²»ÏŞÖÆ
+ * @brief è®¾å®šè¾“å‡ºé™å¹…, 0ä¸ºä¸é™åˆ¶
  *
- * @param pid PID¿ØÖÆÆ÷Ö¸Õë
- * @param Out_Max Êä³öÏŞ·ù, 0Îª²»ÏŞÖÆ
+ * @param pid PIDæ§åˆ¶å™¨æŒ‡é’ˆ
+ * @param Out_Max è¾“å‡ºé™å¹…, 0ä¸ºä¸é™åˆ¶
  */
 void PID_Set_Out_Max(PID_control* pid, float Out_Max)
 {
@@ -91,10 +91,10 @@ void PID_Set_Out_Max(PID_control* pid, float Out_Max)
 }
 
 /**
- * @brief Éè¶¨¶¨ËÙÄÚ¶ÎãĞÖµ, 0Îª²»ÏŞÖÆ
+ * @brief è®¾å®šå®šé€Ÿå†…æ®µé˜ˆå€¼, 0ä¸ºä¸é™åˆ¶
  *
- * @param pid PID¿ØÖÆÆ÷Ö¸Õë
- * @param I_Variable_Speed_A ¶¨ËÙÄÚ¶ÎãĞÖµ, 0Îª²»ÏŞÖÆ
+ * @param pid PIDæ§åˆ¶å™¨æŒ‡é’ˆ
+ * @param I_Variable_Speed_A å®šé€Ÿå†…æ®µé˜ˆå€¼, 0ä¸ºä¸é™åˆ¶
  */
 void PID_Set_I_Variable_Speed_A(PID_control* pid, float I_Variable_Speed_A)
 {
@@ -102,10 +102,10 @@ void PID_Set_I_Variable_Speed_A(PID_control* pid, float I_Variable_Speed_A)
 }
 
 /**
- * @brief Éè¶¨±äËÙÇø¼ä, 0Îª²»ÏŞÖÆ
+ * @brief è®¾å®šå˜é€ŸåŒºé—´, 0ä¸ºä¸é™åˆ¶
  *
- * @param pid PID¿ØÖÆÆ÷Ö¸Õë
- * @param I_Variable_Speed_B ±äËÙÇø¼ä, 0Îª²»ÏŞÖÆ
+ * @param pid PIDæ§åˆ¶å™¨æŒ‡é’ˆ
+ * @param I_Variable_Speed_B å˜é€ŸåŒºé—´, 0ä¸ºä¸é™åˆ¶
  */
 void PID_Set_I_Variable_Speed_B(PID_control* pid, float I_Variable_Speed_B)
 {
@@ -113,10 +113,10 @@ void PID_Set_I_Variable_Speed_B(PID_control* pid, float I_Variable_Speed_B)
 }
 
 /**
- * @brief Éè¶¨»ı·Ö·ÖÀëãĞÖµ£¬ĞèÎªÕıÊı, 0Îª²»ÏŞÖÆ
+ * @brief è®¾å®šç§¯åˆ†åˆ†ç¦»é˜ˆå€¼ï¼Œéœ€ä¸ºæ­£æ•°, 0ä¸ºä¸é™åˆ¶
  *
- * @param pid PID¿ØÖÆÆ÷Ö¸Õë
- * @param I_Separate_Threshold »ı·Ö·ÖÀëãĞÖµ£¬ĞèÎªÕıÊı, 0Îª²»ÏŞÖÆ
+ * @param pid PIDæ§åˆ¶å™¨æŒ‡é’ˆ
+ * @param I_Separate_Threshold ç§¯åˆ†åˆ†ç¦»é˜ˆå€¼ï¼Œéœ€ä¸ºæ­£æ•°, 0ä¸ºä¸é™åˆ¶
  */
 void PID_Set_I_Separate_Threshold(PID_control* pid, float I_Separate_Threshold)
 {
@@ -124,10 +124,10 @@ void PID_Set_I_Separate_Threshold(PID_control* pid, float I_Separate_Threshold)
 }
 
 /**
- * @brief Éè¶¨Ä¿±êÖµ
+ * @brief è®¾å®šç›®æ ‡å€¼
  *
- * @param pid PID¿ØÖÆÆ÷Ö¸Õë
- * @param Target Ä¿±êÖµ
+ * @param pid PIDæ§åˆ¶å™¨æŒ‡é’ˆ
+ * @param Target ç›®æ ‡å€¼
  */
 void PID_Set_Target(PID_control* pid, float Target)
 {
@@ -135,10 +135,10 @@ void PID_Set_Target(PID_control* pid, float Target)
 }
 
 /**
- * @brief Éè¶¨µ±Ç°Öµ
+ * @brief è®¾å®šå½“å‰å€¼
  *
- * @param pid PID¿ØÖÆÆ÷Ö¸Õë
- * @param Now µ±Ç°Öµ
+ * @param pid PIDæ§åˆ¶å™¨æŒ‡é’ˆ
+ * @param Now å½“å‰å€¼
  */
 void PID_Set_Now(PID_control* pid, float Now)
 {
@@ -146,10 +146,10 @@ void PID_Set_Now(PID_control* pid, float Now)
 }
 
 /**
- * @brief Éè¶¨»ı·Ö, Ò»°ãÓÃÓÚ»ı·ÖÇåÁã
+ * @brief è®¾å®šç§¯åˆ†, ä¸€èˆ¬ç”¨äºç§¯åˆ†æ¸…é›¶
  *
- * @param pid PID¿ØÖÆÆ÷Ö¸Õë
- * @param Integral_Error »ı·ÖÖµ
+ * @param pid PIDæ§åˆ¶å™¨æŒ‡é’ˆ
+ * @param Integral_Error ç§¯åˆ†å€¼
  */
 void PID_Set_Integral_Error(PID_control* pid, float Integral_Error)
 {
@@ -157,30 +157,30 @@ void PID_Set_Integral_Error(PID_control* pid, float Integral_Error)
 }
 
 /**
- * @brief PIDµ÷ÕûÖµ
+ * @brief PIDè°ƒæ•´å€¼
  *
- * @param pid PID¿ØÖÆÆ÷Ö¸Õë
+ * @param pid PIDæ§åˆ¶å™¨æŒ‡é’ˆ
  */
 void PID_TIM_Adjust_PeriodElapsedCallback(PID_control* pid)
 {
-    // PÊä³ö
+    // Pè¾“å‡º
     float p_out = 0.0f;
-    // IÊä³ö
+    // Iè¾“å‡º
     float i_out = 0.0f;
-    // DÊä³ö
+    // Dè¾“å‡º
     float d_out = 0.0f;
-    // FÊä³ö
+    // Fè¾“å‡º
     float f_out = 0.0f;
-    // Îó²î
+    // è¯¯å·®
     float error;
-    // ¾ø¶ÔÖµÎó²î
+    // ç»å¯¹å€¼è¯¯å·®
     float abs_error;
-    // ÏßĞÔ±äËÙ»ı·Ö
+    // çº¿æ€§å˜é€Ÿç§¯åˆ†
     float speed_ratio;
 
     error = pid->Target - pid->Now;
     abs_error = Float_Math_Abs(error);
-    // ÅĞ¶ÏËÀÇø
+    // åˆ¤æ–­æ­»åŒº
     if (abs_error < pid->Dead_Zone)
     {
         pid->Target = pid->Now;
@@ -188,18 +188,18 @@ void PID_TIM_Adjust_PeriodElapsedCallback(PID_control* pid)
         abs_error = 0.0f;
     }
 
-    // ¼ÆËãpÏî
+    // è®¡ç®—pé¡¹
     p_out = pid->K_P * error;
 
-    // ¼ÆËãiÏî
+    // è®¡ç®—ié¡¹
     if (pid->I_Variable_Speed_A == 0.0f && pid->I_Variable_Speed_B == 0.0f)
     {
-        // ·Ç±äËÙ»ı·Ö
+        // éå˜é€Ÿç§¯åˆ†
         speed_ratio = 1.0f;
     }
     else
     {
-        // ±äËÙ»ı·Ö
+        // å˜é€Ÿç§¯åˆ†
         if (abs_error <= pid->I_Variable_Speed_B)
         {
             speed_ratio = 1.0f;
@@ -214,7 +214,7 @@ void PID_TIM_Adjust_PeriodElapsedCallback(PID_control* pid)
         }
     }
 
-    // »ı·ÖÏŞ·ù
+    // ç§¯åˆ†é™å¹…
     if (pid->I_Out_Max != 0.0f)
     {
         Math_Constrain(&pid->Integral_Error, -pid->I_Out_Max / pid->K_I, pid->I_Out_Max / pid->K_I);
@@ -222,13 +222,13 @@ void PID_TIM_Adjust_PeriodElapsedCallback(PID_control* pid)
 
     if (pid->I_Separate_Threshold == 0.0f)
     {
-        // Ã»ÓĞ»ı·Ö·ÖÀë
+        // æ²¡æœ‰ç§¯åˆ†åˆ†ç¦»
         pid->Integral_Error += speed_ratio * pid->D_T * error;
         i_out = pid->K_I * pid->Integral_Error;
     }
     else
     {
-        // »ı·Ö·ÖÀëÊ¹ÄÜ
+        // ç§¯åˆ†åˆ†ç¦»ä½¿èƒ½
         if (abs_error < pid->I_Separate_Threshold)
         {
             pid->Integral_Error += speed_ratio * pid->D_T * error;
@@ -241,27 +241,27 @@ void PID_TIM_Adjust_PeriodElapsedCallback(PID_control* pid)
         }
     }
 
-    // ¼ÆËãdÏî
+    // è®¡ç®—dé¡¹
     if (pid->D_First == PID_D_First_DISABLE)
     {
-        // Ã»ÓĞÎ¢·ÖÏÈĞĞ
+        // æ²¡æœ‰å¾®åˆ†å…ˆè¡Œ
 		pid->D_Buf = error - pid->Pre_Error;
         d_out = pid->K_D * (error - pid->Pre_Error) / pid->D_T;
     }
     else
     {
-        // Î¢·ÖÏÈĞĞÊ¹ÄÜ
+        // å¾®åˆ†å…ˆè¡Œä½¿èƒ½
 		pid->D_Buf = error - pid->Pre_Error;
         d_out = pid->K_D * (pid->Out - pid->Pre_Out) / pid->D_T;
     }
 
-    // ¼ÆËãÇ°À¡
+    // è®¡ç®—å‰é¦ˆ
     f_out = (pid->Target - pid->Pre_Target) * pid->K_F;
 
-    // ¼ÆËã×Ü¹²µÄÊä³ö
+    // è®¡ç®—æ€»å…±çš„è¾“å‡º
     pid->Out = p_out + i_out + d_out + f_out;
 
-    // Êä³öÏŞ·ù
+    // è¾“å‡ºé™å¹…
     if (pid->Out_Max != 0.0f)
     {
         Math_Constrain(&pid->Out, -pid->Out_Max, pid->Out_Max);

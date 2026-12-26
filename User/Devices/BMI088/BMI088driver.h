@@ -44,20 +44,20 @@
 #define BMI088_GYRO_250_SEN 0.00013315805450396191230191732547673f
 #define BMI088_GYRO_125_SEN 0.000066579027251980956150958662738366f
 
-// ���ֶ��޸�
+// 矜癎땡錦맣
 // #define GxOFFSET (-0.000681414269f)
 // #define GyOFFSET (-0.00134240754f)
 // #define GzOFFSET (-0.00143384014f)
 // #define AxOFFSET 0.299675316f
 // #define AyOFFSET 0.0720675737f
-// #define AzOFFSET 0.0f//Z���Ȳ���ȥ��Ʈֵ����Ϊ��Ʈֵ�����������ٶȵ�ֵ
+// #define AzOFFSET 0.0f//Z菉邱꼇숑혼쥐트令，凜槨쥐트令관벵路제속醵똑돨令
 //
 // #define GxOFFSET (0.00252803275f)
 // #define GyOFFSET (-0.00221253978f)
 // #define GzOFFSET (-0.00186935056f)
 // #define AxOFFSET 0.299675316f
 // #define AyOFFSET 0.0720675737f
-// #define AzOFFSET 0.0f//Z���Ȳ���ȥ��Ʈֵ����Ϊ��Ʈֵ�����������ٶ�
+// #define AzOFFSET 0.0f//Z菉邱꼇숑혼쥐트令，凜槨쥐트令관벵路제속醵똑
 // #define gNORM 9.84484291f
 
 // #define GxOFFSET (-0.00330675836f)
@@ -65,15 +65,20 @@
 // #define GzOFFSET (-0.00019618604f)
 // #define AxOFFSET (-0.872363865f)
 // #define AyOFFSET (-0.0174691696f)
-// #define AzOFFSET 0.0f//Z���Ȳ���ȥ��Ʈֵ����Ϊ��Ʈֵ�����������ٶ�
+// #define AzOFFSET 0.0f//Z菉邱꼇숑혼쥐트令，凜槨쥐트令관벵路제속醵똑
 // #define gNORM 9.86338043f
 
-#define GxOFFSET (-0.00410697469f)
-#define GyOFFSET (0.00107804593f)
-#define GzOFFSET (0.000250869896f)
+// #define GxOFFSET (-0.00410697469f)
+// #define GyOFFSET (0.00107804593f)
+// #define GzOFFSET (0.000250869896f)
+
+/* 2026-12-26 静止实测校准 (27.7°C, N=120 采样均值) */
+#define GxOFFSET (0.00115403646f)
+#define GyOFFSET (0.00215716047f)
+#define GzOFFSET (-0.00417228582f)
 #define AxOFFSET (0.0202936102f)
 #define AyOFFSET (0.0287504233f)
-#define AzOFFSET 0.0f//Z���Ȳ���ȥ��Ʈֵ����Ϊ��Ʈֵ�����������ٶ�
+#define AzOFFSET 0.0f//Z菉邱꼇숑혼쥐트令，凜槨쥐트令관벵路제속醵똑
 #define gNORM 9.86338043f
 
 

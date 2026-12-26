@@ -1,7 +1,7 @@
 /**
  * @file motor_dji.h
  * @author CHR
- * @brief ´ó½®CANµç»úÅäÖÃÓë²Ù×÷
+ * @brief å¤§ç–†CANç”µæœºé…ç½®ä¸æ“ä½œ
  * @version 0.1
  * @date 2024-11-04
  *
@@ -18,33 +18,33 @@
 #include "arm_math.h"
 #include "fdcan.h"
 #include "INS_task.h"
-#include "PID_Control.h"
+#include "PID_control.h"
 
-// RPM»»Ëãµ½rad/s
+// RPMæ¢ç®—åˆ°rad/s
 #define RPM_TO_RADPS (2.0f * PI / 60.0f)
 
-// µçÑ¹µ½Êä³öµÄ×ª»¯ÏµÊı
+// ç”µå‹åˆ°è¾“å‡ºçš„è½¬åŒ–ç³»æ•°
 #define GM6020_Voltage_To_Out (25000.0f / 24.0f)
-// µçÁ÷µ½Êä³öµÄ×ª»¯ÏµÊı
+// ç”µæµåˆ°è¾“å‡ºçš„è½¬åŒ–ç³»æ•°
 #define GM6020_Current_To_Out (16384.0f / 3.0f)
-// ÀíÂÛ×î´óÊä³öµçÑ¹
+// ç†è®ºæœ€å¤§è¾“å‡ºç”µå‹
 #define GM6020_Theoretical_Output_Voltage_Max 24.0f;
-// ÀíÂÛ×î´óÊä³öµçÁ÷
+// ç†è®ºæœ€å¤§è¾“å‡ºç”µæµ
 #define GM6020_Theoretical_Output_Current_Max 3.0f;
 
-// µçÁ÷µ½Êä³öµÄ×ª»¯ÏµÊı
+// ç”µæµåˆ°è¾“å‡ºçš„è½¬åŒ–ç³»æ•°
 #define C610_Current_To_Out (10000.0f / 10.0f)
 
-// µçÁ÷µ½Êä³öµÄ×ª»¯ÏµÊı
+// ç”µæµåˆ°è¾“å‡ºçš„è½¬åŒ–ç³»æ•°
 #define C620_Current_To_Out (16384.0f / 20.0f)
-// ÀíÂÛ×î´óÊä³öµçÁ÷
+// ç†è®ºæœ€å¤§è¾“å‡ºç”µæµ
 #define C620_Theoretical_Output_Current_Max = 20.0f;
 
 
 /* Exported types ------------------------------------------------------------*/
 
 /**
- * @brief µç»ú×´Ì¬
+ * @brief ç”µæœºçŠ¶æ€
  *
  */
 typedef enum {
@@ -53,7 +53,7 @@ typedef enum {
 } Enum_CAN_Motor_Status;
 
 /**
- * @brief ÊÇ·ñ¿ªÆô¹¦ÂÊ¿ØÖÆ, ´ËÊ±µç»úĞëµçÁ÷×÷ÎªÊä³öÄ£Ê½, ²»¿ÉµçÑ¹¿ØÖÆ
+ * @brief æ˜¯å¦å¼€å¯åŠŸç‡æ§åˆ¶, æ­¤æ—¶ç”µæœºé¡»ç”µæµä½œä¸ºè¾“å‡ºæ¨¡å¼, ä¸å¯ç”µå‹æ§åˆ¶
  *
  */
 typedef enum
@@ -63,7 +63,7 @@ typedef enum
 }Enum_Motor_DJI_Power_Limit_Status;
 
 /**
- * @brief ´ó½®µç»úÇı¶¯°æ±¾, Ó°ÏìGM6020µç»úÇı¶¯·½Ê½
+ * @brief å¤§ç–†ç”µæœºé©±åŠ¨ç‰ˆæœ¬, å½±å“GM6020ç”µæœºé©±åŠ¨æ–¹å¼
  *
  */
 typedef enum
@@ -73,7 +73,7 @@ typedef enum
 }Enum_Motor_DJI_GM6020_Driver_Version;
 
 /**
- * @brief ´ó½®µç»úÔ´Êı¾İ
+ * @brief å¤§ç–†ç”µæœºæºæ•°æ®
  *
  */
 typedef struct __attribute__((packed))
@@ -86,7 +86,7 @@ typedef struct __attribute__((packed))
 } Struct_Motor_DJI_CAN_Rx_Data;
 
 /**
- * @brief ´ó½®µç»ú¾­¹ı´¦ÀíµÄÊı¾İ
+ * @brief å¤§ç–†ç”µæœºç»è¿‡å¤„ç†çš„æ•°æ®
  *
  */
 typedef struct
@@ -103,7 +103,7 @@ typedef struct
 }Struct_Motor_DJI_Rx_Data;
 
 /**
- * @brief CANµç»úµÄIDÃ¶¾ÙÀàĞÍ
+ * @brief CANç”µæœºçš„IDæšä¸¾ç±»å‹
  *
  */
 typedef enum {
@@ -122,7 +122,7 @@ typedef enum {
 } Enum_CAN_Motor_ID;
 
 /**
- * @brief CANµç»úµÄID·ÖÅäÇé¿ö
+ * @brief CANç”µæœºçš„IDåˆ†é…æƒ…å†µ
  *
  */
 typedef enum {
@@ -131,7 +131,7 @@ typedef enum {
 } Enum_CAN_Motor_ID_Status;
 
 /**
- * @brief µç»ú¿ØÖÆ·½Ê½
+ * @brief ç”µæœºæ§åˆ¶æ–¹å¼
  *
  */
 typedef enum {
@@ -145,61 +145,61 @@ typedef enum {
 } Enum_Control_Method;
 
 /**
- * @brief GM6020ÎŞË¢µç»ú, µ¥Æ¬»ú¿ØÖÆÊä³öµçÑ¹
+ * @brief GM6020æ— åˆ·ç”µæœº, å•ç‰‡æœºæ§åˆ¶è¾“å‡ºç”µå‹
  *
  */
 typedef struct {
-    // PID½Ç¶È»·¿ØÖÆ
+    // PIDè§’åº¦ç¯æ§åˆ¶
     PID_control PID_Angle;
-    // PID½ÇËÙ¶È»·¿ØÖÆ
+    // PIDè§’é€Ÿåº¦ç¯æ§åˆ¶
     PID_control PID_Omega;
-    // PIDÅ¤¾Ø»·¿ØÖÆ
+    // PIDæ‰­çŸ©ç¯æ§åˆ¶
     PID_control PID_Current;
 
 
     const INS_t* INS_point;
 
-    // ³õÊ¼»¯Ïà¹Ø±äÁ¿
+    // åˆå§‹åŒ–ç›¸å…³å˜é‡
     Enum_Motor_DJI_GM6020_Driver_Version Driver_Version;
-    Struct_CAN_Manage_Object *CAN_Manage_Object; // °ó¶¨µÄCAN
-    Enum_CAN_Motor_ID CAN_ID; // ÊÕÊı¾İ°ó¶¨µÄCAN ID
-    uint8_t *CAN_Tx_Data; // ·¢ËÍ»º´æÇø
-    uint32_t Encoder_Offset; // ±àÂëÆ÷Æ«ÒÆ
-    float Omega_Max; // ×î´óËÙ¶È
+    Struct_CAN_Manage_Object *CAN_Manage_Object; // ç»‘å®šçš„CAN
+    Enum_CAN_Motor_ID CAN_ID; // æ”¶æ•°æ®ç»‘å®šçš„CAN ID
+    uint8_t *CAN_Tx_Data; // å‘é€ç¼“å­˜åŒº
+    uint32_t Encoder_Offset; // ç¼–ç å™¨åç§»
+    float Omega_Max; // æœ€å¤§é€Ÿåº¦
     float Voltage_Max;
     float Current_Max;
 
-    // ³£Á¿
-    uint16_t Encoder_Num_Per_Round; // Ò»È¦±àÂëÆ÷¿Ì¶È
-    uint16_t Output_Max; // ×î´óÊä³öµçÑ¹
+    // å¸¸é‡
+    uint16_t Encoder_Num_Per_Round; // ä¸€åœˆç¼–ç å™¨åˆ»åº¦
+    uint16_t Output_Max; // æœ€å¤§è¾“å‡ºç”µå‹
 
-    // ÄÚ²¿±äÁ¿
-    uint32_t Flag; // µ±Ç°Ê±¿ÌµÄµç»ú½ÓÊÕflag
-    uint32_t Pre_Flag; // Ç°Ò»Ê±¿ÌµÄµç»ú½ÓÊÕflag
+    // å†…éƒ¨å˜é‡
+    uint32_t Flag; // å½“å‰æ—¶åˆ»çš„ç”µæœºæ¥æ”¶flag
+    uint32_t Pre_Flag; // å‰ä¸€æ—¶åˆ»çš„ç”µæœºæ¥æ”¶flag
 
-    // µç»ú¶ÔÍâ½Ó¿ÚĞÅÏ¢
-    Struct_Motor_DJI_Rx_Data Rx_Data;   //½áËãºóÊı¾İ
-    Struct_Motor_DJI_CAN_Rx_Data Rx_Origin; //CAN½ÓÊÕÔ­Ê¼Êı¾İ
+    // ç”µæœºå¯¹å¤–æ¥å£ä¿¡æ¯
+    Struct_Motor_DJI_Rx_Data Rx_Data;   //ç»“ç®—åæ•°æ®
+    Struct_Motor_DJI_CAN_Rx_Data Rx_Origin; //CANæ¥æ”¶åŸå§‹æ•°æ®
 
-    // ¶Á±äÁ¿
-    Enum_CAN_Motor_Status CAN_Motor_Status; // µç»ú×´Ì¬
+    // è¯»å˜é‡
+    Enum_CAN_Motor_Status CAN_Motor_Status; // ç”µæœºçŠ¶æ€
 
-    // Ğ´±äÁ¿
-    Enum_Control_Method Control_Method; // µç»ú¿ØÖÆ·½Ê½
-    float Target_Angle;         // Ä¿±êµÄ½Ç¶È
-    float Target_Omega;         // Ä¿±êµÄËÙ¶È
-    float Target_Current;       // Ä¿±êµÄµÄµçÁ÷
-    float Target_Voltage;       // Ä¿±êµÄµÄµçÑ¹
-    float Feedforward_Omega;    // Ç°À¡µÄËÙ¶È, rad/s
-    float Feedforward_Current;  // Ç°À¡µÄµçÁ÷, A
-    float Feedforward_Voltage;  // Ç°À¡µÄµçÑ¹, V
-    float Out;                  // Êä³öÁ¿
+    // å†™å˜é‡
+    Enum_Control_Method Control_Method; // ç”µæœºæ§åˆ¶æ–¹å¼
+    float Target_Angle;         // ç›®æ ‡çš„è§’åº¦
+    float Target_Omega;         // ç›®æ ‡çš„é€Ÿåº¦
+    float Target_Current;       // ç›®æ ‡çš„çš„ç”µæµ
+    float Target_Voltage;       // ç›®æ ‡çš„çš„ç”µå‹
+    float Feedforward_Omega;    // å‰é¦ˆçš„é€Ÿåº¦, rad/s
+    float Feedforward_Current;  // å‰é¦ˆçš„ç”µæµ, A
+    float Feedforward_Voltage;  // å‰é¦ˆçš„ç”µå‹, V
+    float Out;                  // è¾“å‡ºé‡
 
-    //¹¦ÂÊ¿ØÖÆÏà¹Ø
+    //åŠŸç‡æ§åˆ¶ç›¸å…³
     Enum_Motor_DJI_Power_Limit_Status Power_Limit_Status;
-    float Power_Factor;         // ¹¦ÂÊË¥¼õÒòÊı
-    float Power_Estimate;       // ÏÂÒ»Ê±¿ÌµÄ¹¦ÂÊ¹À¼ÆÖµ, W
-    float Power_K_0;            // GM6020¹¦ÂÊ¼ÆËãÏµÊı
+    float Power_Factor;         // åŠŸç‡è¡°å‡å› æ•°
+    float Power_Estimate;       // ä¸‹ä¸€æ—¶åˆ»çš„åŠŸç‡ä¼°è®¡å€¼, W
+    float Power_K_0;            // GM6020åŠŸç‡è®¡ç®—ç³»æ•°
     float Power_K_1;
     float Power_K_2;
     float Power_A;
@@ -209,50 +209,50 @@ typedef struct {
 } Motor_GM6020;
 
 /**
- * @brief C610ÎŞË¢µçµ÷, ×Ô´øÅ¤¾Ø»·, µ¥Æ¬»ú¿ØÖÆÊä³öÅ¤¾Ø
+ * @brief C610æ— åˆ·ç”µè°ƒ, è‡ªå¸¦æ‰­çŸ©ç¯, å•ç‰‡æœºæ§åˆ¶è¾“å‡ºæ‰­çŸ©
  *
  */
 typedef struct {
-    // PID½Ç¶È»·¿ØÖÆ
+    // PIDè§’åº¦ç¯æ§åˆ¶
     PID_control PID_Angle;
-    // PID½ÇËÙ¶È»·¿ØÖÆ
+    // PIDè§’é€Ÿåº¦ç¯æ§åˆ¶
     PID_control PID_Omega;
 
-    // ³õÊ¼»¯Ïà¹Ø±äÁ¿
-    Struct_CAN_Manage_Object *CAN_Manage_Object; // °ó¶¨µÄCAN
-    Enum_CAN_Motor_ID CAN_ID; // ÊÕÊı¾İ°ó¶¨µÄCAN ID
-    uint8_t *CAN_Tx_Data; // ·¢ËÍ»º´æÇø
-    float Gearbox_Rate; // ¼õËÙ±È
-    float Torque_Max; // ×î´óÅ¤¾Ø
+    // åˆå§‹åŒ–ç›¸å…³å˜é‡
+    Struct_CAN_Manage_Object *CAN_Manage_Object; // ç»‘å®šçš„CAN
+    Enum_CAN_Motor_ID CAN_ID; // æ”¶æ•°æ®ç»‘å®šçš„CAN ID
+    uint8_t *CAN_Tx_Data; // å‘é€ç¼“å­˜åŒº
+    float Gearbox_Rate; // å‡é€Ÿæ¯”
+    float Torque_Max; // æœ€å¤§æ‰­çŸ©
     float Current_Max;
 
-    // ³£Á¿
-    uint16_t Encoder_Num_Per_Round; // Ò»È¦±àÂëÆ÷¿Ì¶È
-    uint16_t Output_Max; // ×î´óÊä³öÅ¤¾Ø
+    // å¸¸é‡
+    uint16_t Encoder_Num_Per_Round; // ä¸€åœˆç¼–ç å™¨åˆ»åº¦
+    uint16_t Output_Max; // æœ€å¤§è¾“å‡ºæ‰­çŸ©
 
-    // ÄÚ²¿±äÁ¿
-    uint32_t Flag; // µ±Ç°Ê±¿ÌµÄµç»ú½ÓÊÕflag
-    uint32_t Pre_Flag; // Ç°Ò»Ê±¿ÌµÄµç»ú½ÓÊÕflag
+    // å†…éƒ¨å˜é‡
+    uint32_t Flag; // å½“å‰æ—¶åˆ»çš„ç”µæœºæ¥æ”¶flag
+    uint32_t Pre_Flag; // å‰ä¸€æ—¶åˆ»çš„ç”µæœºæ¥æ”¶flag
 
-    uint16_t Pre_Encoder; // Ö®Ç°µÄ±àÂëÆ÷Î»ÖÃ
-    int32_t Total_Encoder; // ×Ü±àÂëÆ÷Î»ÖÃ
-    int32_t Total_Round; // ×ÜÈ¦Êı
+    uint16_t Pre_Encoder; // ä¹‹å‰çš„ç¼–ç å™¨ä½ç½®
+    int32_t Total_Encoder; // æ€»ç¼–ç å™¨ä½ç½®
+    int32_t Total_Round; // æ€»åœˆæ•°
 
-    // ¶Á±äÁ¿
-    Enum_CAN_Motor_Status CAN_Motor_Status; // µç»ú×´Ì¬
+    // è¯»å˜é‡
+    Enum_CAN_Motor_Status CAN_Motor_Status; // ç”µæœºçŠ¶æ€
 
-    // µç»ú¶ÔÍâ½Ó¿ÚĞÅÏ¢
-    Struct_Motor_DJI_Rx_Data Rx_Data;       //½áËãºóÊı¾İ
-    Struct_Motor_DJI_CAN_Rx_Data Rx_Origin; //CAN½ÓÊÕÔ­Ê¼Êı¾İ
+    // ç”µæœºå¯¹å¤–æ¥å£ä¿¡æ¯
+    Struct_Motor_DJI_Rx_Data Rx_Data;       //ç»“ç®—åæ•°æ®
+    Struct_Motor_DJI_CAN_Rx_Data Rx_Origin; //CANæ¥æ”¶åŸå§‹æ•°æ®
 
-    // Ğ´±äÁ¿
-    Enum_Control_Method Control_Method; // µç»ú¿ØÖÆ·½Ê½
-    float Target_Angle; // Ä¿±êµÄ½Ç¶È
-    float Target_Omega; // Ä¿±êµÄËÙ¶È
-    float Target_Current; // Ä¿±êµÄÅ¤¾Ø
-    float Feedforward_Omega;// Ç°À¡µÄËÙ¶È, rad/s
-    float Feedforward_Current;// Ç°À¡µÄµçÁ÷, A
-    float Out; // Êä³öÁ¿
+    // å†™å˜é‡
+    Enum_Control_Method Control_Method; // ç”µæœºæ§åˆ¶æ–¹å¼
+    float Target_Angle; // ç›®æ ‡çš„è§’åº¦
+    float Target_Omega; // ç›®æ ‡çš„é€Ÿåº¦
+    float Target_Current; // ç›®æ ‡çš„æ‰­çŸ©
+    float Feedforward_Omega;// å‰é¦ˆçš„é€Ÿåº¦, rad/s
+    float Feedforward_Current;// å‰é¦ˆçš„ç”µæµ, A
+    float Out; // è¾“å‡ºé‡
 
     float Power_K_0;
     float Power_K_1;
@@ -262,53 +262,53 @@ typedef struct {
 } Motor_C610;
 
 /**
- * @brief C620ÎŞË¢µçµ÷, ×Ô´øÅ¤¾Ø»·, µ¥Æ¬»ú¿ØÖÆÊä³öÅ¤¾Ø
+ * @brief C620æ— åˆ·ç”µè°ƒ, è‡ªå¸¦æ‰­çŸ©ç¯, å•ç‰‡æœºæ§åˆ¶è¾“å‡ºæ‰­çŸ©
  *
  */
 typedef struct {
-    // PID½Ç¶È»·¿ØÖÆ
+    // PIDè§’åº¦ç¯æ§åˆ¶
     PID_control PID_Angle;
-    // PID½ÇËÙ¶È»·¿ØÖÆ
+    // PIDè§’é€Ÿåº¦ç¯æ§åˆ¶
     PID_control PID_Omega;
-	// PIDÏßËÙ¶È»·¿ØÖÆ
+	// PIDçº¿é€Ÿåº¦ç¯æ§åˆ¶
 	PID_control PID_Velocity;
 
-    // ³õÊ¼»¯Ïà¹Ø±äÁ¿
-    Struct_CAN_Manage_Object *CAN_Manage_Object; // °ó¶¨µÄCAN
-    Enum_CAN_Motor_ID CAN_ID; // ÊÕÊı¾İ°ó¶¨µÄCAN ID
-    uint8_t *CAN_Tx_Data; // ·¢ËÍ»º´æÇø
-    float Gearbox_Rate; // ¼õËÙ±È
-    float Torque_Max; // ×î´óÅ¤¾Ø
+    // åˆå§‹åŒ–ç›¸å…³å˜é‡
+    Struct_CAN_Manage_Object *CAN_Manage_Object; // ç»‘å®šçš„CAN
+    Enum_CAN_Motor_ID CAN_ID; // æ”¶æ•°æ®ç»‘å®šçš„CAN ID
+    uint8_t *CAN_Tx_Data; // å‘é€ç¼“å­˜åŒº
+    float Gearbox_Rate; // å‡é€Ÿæ¯”
+    float Torque_Max; // æœ€å¤§æ‰­çŸ©
     float Current_Max;
 
-    // ³£Á¿
-    uint16_t Encoder_Num_Per_Round; // Ò»È¦±àÂëÆ÷¿Ì¶È
-    uint16_t Output_Max; // ×î´óÊä³öÅ¤¾Ø
+    // å¸¸é‡
+    uint16_t Encoder_Num_Per_Round; // ä¸€åœˆç¼–ç å™¨åˆ»åº¦
+    uint16_t Output_Max; // æœ€å¤§è¾“å‡ºæ‰­çŸ©
 
-    // ÄÚ²¿±äÁ¿
-    uint32_t Flag; // µ±Ç°Ê±¿ÌµÄµç»ú½ÓÊÕflag
-    uint32_t Pre_Flag; // Ç°Ò»Ê±¿ÌµÄµç»ú½ÓÊÕflag
+    // å†…éƒ¨å˜é‡
+    uint32_t Flag; // å½“å‰æ—¶åˆ»çš„ç”µæœºæ¥æ”¶flag
+    uint32_t Pre_Flag; // å‰ä¸€æ—¶åˆ»çš„ç”µæœºæ¥æ”¶flag
 
-    // ¶Á±äÁ¿
-    Enum_CAN_Motor_Status CAN_Motor_Status; // µç»ú×´Ì¬
-    Struct_Motor_DJI_Rx_Data Rx_Data;       //½áËãºóÊı¾İ
-    Struct_Motor_DJI_CAN_Rx_Data Rx_Origin; //CAN½ÓÊÕÔ­Ê¼Êı¾İ
+    // è¯»å˜é‡
+    Enum_CAN_Motor_Status CAN_Motor_Status; // ç”µæœºçŠ¶æ€
+    Struct_Motor_DJI_Rx_Data Rx_Data;       //ç»“ç®—åæ•°æ®
+    Struct_Motor_DJI_CAN_Rx_Data Rx_Origin; //CANæ¥æ”¶åŸå§‹æ•°æ®
 
-    // Ğ´±äÁ¿
-    Enum_Control_Method Control_Method; // µç»ú¿ØÖÆ·½Ê½
-    float Target_Angle; 	// Ä¿±êµÄ½Ç¶È
-    float Target_Omega; 	// Ä¿±êµÄ½ÇËÙ¶È //µ¥Î» rad/s
-	float Target_Velocity;  // Ä¿±êµÄÏßËÙ¶È //µ¥Î» m/s
-    float Target_Current; 	// Ä¿±êµÄÅ¤¾Ø
-    float Feedforward_Omega;    // Ç°À¡µÄËÙ¶È, rad/s
-    float Feedforward_Current;    // Ç°À¡µÄµçÁ÷, A
-    float Out; 				// Êä³öÁ¿
+    // å†™å˜é‡
+    Enum_Control_Method Control_Method; // ç”µæœºæ§åˆ¶æ–¹å¼
+    float Target_Angle; 	// ç›®æ ‡çš„è§’åº¦
+    float Target_Omega; 	// ç›®æ ‡çš„è§’é€Ÿåº¦ //å•ä½ rad/s
+	float Target_Velocity;  // ç›®æ ‡çš„çº¿é€Ÿåº¦ //å•ä½ m/s
+    float Target_Current; 	// ç›®æ ‡çš„æ‰­çŸ©
+    float Feedforward_Omega;    // å‰é¦ˆçš„é€Ÿåº¦, rad/s
+    float Feedforward_Current;    // å‰é¦ˆçš„ç”µæµ, A
+    float Out; 				// è¾“å‡ºé‡
 
-    //¹¦ÂÊ¿ØÖÆÏà¹Ø
+    //åŠŸç‡æ§åˆ¶ç›¸å…³
     Enum_Motor_DJI_Power_Limit_Status Power_Limit_Status;
-    float Power_Factor;         // ¹¦ÂÊË¥¼õÒòÊı
-    float Power_Estimate;       // ÏÂÒ»Ê±¿ÌµÄ¹¦ÂÊ¹À¼ÆÖµ, W
-    float Power_K_0;            // C620¹¦ÂÊ¼ÆËãÏµÊı
+    float Power_Factor;         // åŠŸç‡è¡°å‡å› æ•°
+    float Power_Estimate;       // ä¸‹ä¸€æ—¶åˆ»çš„åŠŸç‡ä¼°è®¡å€¼, W
+    float Power_K_0;            // C620åŠŸç‡è®¡ç®—ç³»æ•°
     float Power_K_1;
     float Power_K_2;
     float Power_A;

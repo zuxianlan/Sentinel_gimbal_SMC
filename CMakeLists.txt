@@ -76,6 +76,7 @@ include_directories(User/Algorithm/EKF
         User/Lib
         User/Devices/DM_imu
         User/Algorithm/fsm
+        User/Algorithm/prbs_isid/include
 
 )
 
@@ -103,7 +104,7 @@ endif ()
 
 # User link_directories BEGIN
 
-link_directories(${CMAKE_SOURCE_DIR}/Middlewares/ST/ARM/DSP/Lib)
+link_directories(${CMAKE_SOURCE_DIR}/Middlewares/ST/ARM/DSP/lib)
 
 # User link_directories END
 

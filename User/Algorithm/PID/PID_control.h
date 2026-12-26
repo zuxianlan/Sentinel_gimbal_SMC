@@ -1,7 +1,7 @@
 /**
  * @file alg_pid.h
  * @author yssickjgd (1345578933@qq.com)
- * @brief PIDËã·¨
+ * @brief PIDç®—æ³•
  * @version 0.1
  * @date 2022-05-03
  *
@@ -14,13 +14,13 @@
 
 /* Includes ------------------------------------------------------------------*/
 
-#include "mathh.h"
+#include "Mathh.h"
 
 /* Exported macros -----------------------------------------------------------*/
 
 /* Exported types ------------------------------------------------------------*/
 /**
- * @brief Î¢·ÖÏÈĞĞ
+ * @brief å¾®åˆ†å…ˆè¡Œ
  *
  */
 typedef enum {
@@ -29,59 +29,59 @@ typedef enum {
 } Enum_PID_D_First;
 
 /**
- * @brief Reusable, PIDËã·¨
+ * @brief Reusable, PIDç®—æ³•
  *
  */
 typedef struct {
-    // PID¼ÆÊ±Æ÷ÖÜÆÚ, s
+    // PIDè®¡æ—¶å™¨å‘¨æœŸ, s
     float D_T;
-    // ËÀÇø, ErrorÔÚÆä¾ø¶ÔÖµÄÚ²»Êä³ö
+    // æ­»åŒº, Erroråœ¨å…¶ç»å¯¹å€¼å†…ä¸è¾“å‡º
     float Dead_Zone;
-    // Î¢·ÖÏÈĞĞ
+    // å¾®åˆ†å…ˆè¡Œ
     Enum_PID_D_First D_First;
 
-    // ³£Á¿
-    // PIDµÄP
+    // å¸¸é‡
+    // PIDçš„P
     float K_P;
-    // PIDµÄI
+    // PIDçš„I
     float K_I;
-    // PIDµÄD
+    // PIDçš„D
     float K_D;
-    // Ç°À¡
+    // å‰é¦ˆ
     float K_F;
 	
-	//Êä³öÖµ
+	//è¾“å‡ºå€¼
     float Out;
 
-    // »ı·ÖÏŞ·ù, 0Îª²»ÏŞÖÆ
+    // ç§¯åˆ†é™å¹…, 0ä¸ºä¸é™åˆ¶
     float I_Out_Max;
-    // Êä³öÏŞ·ù, 0Îª²»ÏŞÖÆ
+    // è¾“å‡ºé™å¹…, 0ä¸ºä¸é™åˆ¶
     float Out_Max;
 
-    // ±äËÙ»ı·Ö¶¨ËÙÄÚ¶ÎãĞÖµ, 0Îª²»ÏŞÖÆ
+    // å˜é€Ÿç§¯åˆ†å®šé€Ÿå†…æ®µé˜ˆå€¼, 0ä¸ºä¸é™åˆ¶
     float I_Variable_Speed_A;
-    // ±äËÙ»ı·Ö±äËÙÇø¼ä, 0Îª²»ÏŞÖÆ
+    // å˜é€Ÿç§¯åˆ†å˜é€ŸåŒºé—´, 0ä¸ºä¸é™åˆ¶
     float I_Variable_Speed_B;
-    // »ı·Ö·ÖÀëãĞÖµ£¬ĞèÎªÕıÊı, 0Îª²»ÏŞÖÆ
+    // ç§¯åˆ†åˆ†ç¦»é˜ˆå€¼ï¼Œéœ€ä¸ºæ­£æ•°, 0ä¸ºä¸é™åˆ¶
     float I_Separate_Threshold;
 
-    // Ä¿±êÖµ
+    // ç›®æ ‡å€¼
     float Target;
-    // µ±Ç°Öµ
+    // å½“å‰å€¼
     float Now;
 
-    // »ı·ÖÖµ
+    // ç§¯åˆ†å€¼
     float Integral_Error;
 	
 	//
 	float D_Buf;
-    // Ö®Ç°µÄµ±Ç°Öµ
+    // ä¹‹å‰çš„å½“å‰å€¼
     float Pre_Now;
-    // Ö®Ç°µÄÄ¿±êÖµ
+    // ä¹‹å‰çš„ç›®æ ‡å€¼
     float Pre_Target;
-    // Ö®Ç°µÄÊä³öÖµ
+    // ä¹‹å‰çš„è¾“å‡ºå€¼
     float Pre_Out;
-    // Ç°ÏòÎó²î
+    // å‰å‘è¯¯å·®
     float Pre_Error;
 } PID_control;
 

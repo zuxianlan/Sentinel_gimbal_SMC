@@ -10,11 +10,11 @@
 #ifndef CTRLBOARD_H7_IMU_CAN_COMM_TASK_H
 #define CTRLBOARD_H7_IMU_CAN_COMM_TASK_H
 /* Includes ------------------------------------------------------------------*/
-#include "can_comm.h"
+#include "CAN_comm.h"
 /* Define --------------------------------------------------------------------*/
-//canÍ¨ĞÅÈÎÎñ³õÊ¼»¯Ê±¼ä µ¥Î»ms
+//cané€šä¿¡ä»»åŠ¡åˆå§‹åŒ–æ—¶é—´ å•ä½ms
 #define CAN_COMM_TASK_INIT_TIME 1000
-//canÍ¨ĞÅÈÎÎñÔËĞĞÊ±¼ä¼ä¸ô µ¥Î»ms
+//cané€šä¿¡ä»»åŠ¡è¿è¡Œæ—¶é—´é—´éš” å•ä½ms
 #define CAN_COMM_TASK_TIME 1
 /* Enum ----------------------------------------------------------------------*/
 

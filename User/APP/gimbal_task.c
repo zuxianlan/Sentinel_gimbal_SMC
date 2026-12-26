@@ -7,10 +7,10 @@
   *             gyro mode: use euler angle to control, encond mode: use enconde
   *             angle to control. and has some special mode:cali mode, motionless
   *             mode.
-  *             Íê³ÉÔÆÌ¨¿ØÖÆÈÎÎñ£¬ÓÉÓÚÔÆÌ¨Ê¹ÓÃÍÓÂİÒÇ½âËã³öµÄ½Ç¶È£¬Æä·¶Î§ÔÚ£¨-pi,pi£©
-  *             ¹Ê¶øÉèÖÃÄ¿±ê½Ç¶È¾ùÎª·¶Î§£¬´æÔÚĞí¶à¶Ô½Ç¶È¼ÆËãµÄº¯Êı¡£ÔÆÌ¨Ö÷Òª·ÖÎª2ÖÖ
-  *             ×´Ì¬£¬ÍÓÂİÒÇ¿ØÖÆ×´Ì¬ÊÇÀûÓÃ°åÔØÍÓÂİÒÇ½âËãµÄ×ËÌ¬½Ç½øĞĞ¿ØÖÆ£¬±àÂëÆ÷¿ØÖÆ
-  *             ×´Ì¬ÊÇÍ¨¹ıµç»ú·´À¡µÄ±àÂëÖµ¿ØÖÆµÄĞ£×¼£¬´ËÍâ»¹ÓĞĞ£×¼×´Ì¬£¬Í£Ö¹×´Ì¬µÈ¡£
+  *             å®Œæˆäº‘å°æ§åˆ¶ä»»åŠ¡ï¼Œç”±äºäº‘å°ä½¿ç”¨é™€èºä»ªè§£ç®—å‡ºçš„è§’åº¦ï¼Œå…¶èŒƒå›´åœ¨ï¼ˆ-pi,piï¼‰
+  *             æ•…è€Œè®¾ç½®ç›®æ ‡è§’åº¦å‡ä¸ºèŒƒå›´ï¼Œå­˜åœ¨è®¸å¤šå¯¹è§’åº¦è®¡ç®—çš„å‡½æ•°ã€‚äº‘å°ä¸»è¦åˆ†ä¸º2ç§
+  *             çŠ¶æ€ï¼Œé™€èºä»ªæ§åˆ¶çŠ¶æ€æ˜¯åˆ©ç”¨æ¿è½½é™€èºä»ªè§£ç®—çš„å§¿æ€è§’è¿›è¡Œæ§åˆ¶ï¼Œç¼–ç å™¨æ§åˆ¶
+  *             çŠ¶æ€æ˜¯é€šè¿‡ç”µæœºåé¦ˆçš„ç¼–ç å€¼æ§åˆ¶çš„æ ¡å‡†ï¼Œæ­¤å¤–è¿˜æœ‰æ ¡å‡†çŠ¶æ€ï¼Œåœæ­¢çŠ¶æ€ç­‰ã€‚
   * @note
   * @history
   *  Version    Date            Author          Modification
@@ -33,15 +33,56 @@
 #include "user_lib.h"
 #include "remote_control.h"
 #include "gimbal_behaviour.h"
-#include "PID_Control.h"
+#include "PID_control.h"
 #include "chassis_task.h"
 #include "vofa.h"
 //#include "shoot_task.h"
 #include "Sliding.h"
 #include "smc.h"
 
+#ifndef GIMBAL_YAW_PRBS_ISID_ENABLE
+#define GIMBAL_YAW_PRBS_ISID_ENABLE 0
+#endif
+
+#ifndef GIMBAL_PITCH_PRBS_ISID_ENABLE
+#define GIMBAL_PITCH_PRBS_ISID_ENABLE 0
+#endif
+
+#if GIMBAL_YAW_PRBS_ISID_ENABLE || GIMBAL_PITCH_PRBS_ISID_ENABLE
+#include "prbs_isid.h"
+#define GIMBAL_RAD_TO_DEG_F (180.0f / PI)
+#endif
+
+#if GIMBAL_YAW_PRBS_ISID_ENABLE
+PrbsIsid g_yaw_id;
+#endif
+
+#if GIMBAL_PITCH_PRBS_ISID_ENABLE
+PrbsIsid g_pitch_id;
+#endif
+
+/* äº‘å°çº¯ LQR+I å›ºåŒ–å‚æ•°ï¼ˆPitch å«é‡åŠ›è¡¥å¿ï¼Œæ—  LESOï¼‰ */
+static const fp32 g_yaw_k1         = 48.0f;    /* åœ¨çº¿è‡ªç„å¯»ä¼˜å›ºåŒ– (Test 6) */
+static const fp32 g_yaw_k2         = 2.75f;    /* é˜»å°¼å¢ç›Š A/(rad/s) */
+static const fp32 g_yaw_ff_scale   = 0.85f;    /* è‡ªç„é€Ÿåº¦å‰é¦ˆç¼©æ”¾ */
+static const fp32 g_yaw_ki         = 3.0f;     /* å°ç§¯åˆ†å¢ç›Š A/(radÂ·s)ï¼ŒæŠ‘åˆ¶ç›´æµåç½® */
+static const fp32 g_yaw_i_max      = 0.25f;    /* ç§¯åˆ†é™å¹… A */
+static fp32 g_yaw_integral         = 0.0f;
+
+/* Pitch: LQR(PD) + ç§¯åˆ†(ç»„æˆPID) + å¸¦è§’åº¦é‡åŠ›è¡¥å¿ï¼ˆä¸åŠ  LESOï¼‰ */
+static const fp32 g_pitch_k1       = 30.0f;    /* åœ¨çº¿è‡ªç„å¯»ä¼˜å›ºåŒ– (Test C) */
+static const fp32 g_pitch_k2       = 0.95f;    /* é¿å¼€ 15Hz å»¶è¿Ÿè‡ªæ¿€åŒº */
+static const fp32 g_pitch_ff_scale = 0.8f;     /* è‡ªç„é€Ÿåº¦å‰é¦ˆç¼©æ”¾ */
+static const fp32 g_pitch_ki       = 4.0f;     /* ç§¯åˆ†å¢ç›Š NÂ·m/(radÂ·s) */
+static const fp32 g_pitch_i_max    = 0.5f;     /* ç§¯åˆ†é™å¹… NÂ·m */
+static const fp32 g_pitch_g_cos    = -0.506f;  /* è¾¨è¯†å®æµ‹æ°´å¹³é‡åŠ›çŸ© NÂ·m */
+static const fp32 g_pitch_acc_ff   = 0.0f;     /* è§†è§‰åŠ é€Ÿåº¦å‰é¦ˆç³»æ•° */
+static const fp32 g_pitch_u_max    = 3.0f;     /* è¾“å‡ºåŠ›çŸ©é™å¹… NÂ·m */
+
+static fp32 pitch_lqr_integral     = 0.0f;
+
 // motor enconde value format, range[0-8191]
-// µç»ú±àÂëÖµ¹æÕû 0¡ª8191
+// ç”µæœºç¼–ç å€¼è§„æ•´ 0â€”8191
 #define ecd_format(ecd)         \
     {                           \
         if ((ecd) > ECD_RANGE)  \
@@ -54,130 +95,130 @@
 uint32_t gimbal_high_water;
 #endif
 
-#define YAW_KT             0.741f    /*×ª¾Ø³£Á¿*/
+#define YAW_KT             0.741f    /*è½¬çŸ©å¸¸é‡*/
 #define YAW_LQR_B          47.07f    /* b = Kt/J [rad/s^2 per A] */
-#define YAW_LQR_WN         50.0f     /* ±Õ»·×ÔÈ»ÆµÂÊ rad/s = 3.18 Hz */
-#define YAW_LQR_ZETA       1.0f      /* ×èÄá±È, 1.0 = ÎŞ³¬µ÷ */
-#define YAW_LQR_I_MAX      3.0f      /* µçÁ÷ÏŞ·ù A (GM6020 ÂúÁ¿³Ì 3A) */
+#define YAW_LQR_WN         50.0f     /* é—­ç¯è‡ªç„¶é¢‘ç‡ rad/s = 3.18 Hz */
+#define YAW_LQR_ZETA       1.0f      /* é˜»å°¼æ¯”, 1.0 = æ— è¶…è°ƒ */
+#define YAW_LQR_I_MAX      3.0f      /* ç”µæµé™å¹… A (GM6020 æ»¡é‡ç¨‹ 3A) */
 
 #define YAW_LQR_K1         (YAW_LQR_WN * YAW_LQR_WN / YAW_LQR_B)      /* 8.50 A/rad */
 #define YAW_LQR_K2         (2.0f * YAW_LQR_ZETA * YAW_LQR_WN / YAW_LQR_B) /* 0.85 A/(rad/s) */
 /**
- * @brief          ³õÊ¼»¯"gimbal_control"±äÁ¿£¬°üÀ¨pid³õÊ¼»¯£¬ Ò£¿ØÆ÷Ö¸Õë³õÊ¼»¯£¬ÔÆÌ¨µç»úÖ¸Õë³õÊ¼»¯£¬ÍÓÂİÒÇ½Ç¶ÈÖ¸Õë³õÊ¼»¯
- * @param[out]     init:"gimbal_control"±äÁ¿Ö¸Õë.
+ * @brief          åˆå§‹åŒ–"gimbal_control"å˜é‡ï¼ŒåŒ…æ‹¬pidåˆå§‹åŒ–ï¼Œ é¥æ§å™¨æŒ‡é’ˆåˆå§‹åŒ–ï¼Œäº‘å°ç”µæœºæŒ‡é’ˆåˆå§‹åŒ–ï¼Œé™€èºä»ªè§’åº¦æŒ‡é’ˆåˆå§‹åŒ–
+ * @param[out]     init:"gimbal_control"å˜é‡æŒ‡é’ˆ.
  * @retval         none
  */
 static void gimbal_init(gimbal_control_t* init);
 
 /**
- * @brief          ÉèÖÃÔÆÌ¨¿ØÖÆÄ£Ê½£¬Ö÷ÒªÔÚ'gimbal_behaviour_mode_set'º¯ÊıÖĞ¸Ä±ä
- * @param[out]     gimbal_set_mode:"gimbal_control"±äÁ¿Ö¸Õë.
+ * @brief          è®¾ç½®äº‘å°æ§åˆ¶æ¨¡å¼ï¼Œä¸»è¦åœ¨'gimbal_behaviour_mode_set'å‡½æ•°ä¸­æ”¹å˜
+ * @param[out]     gimbal_set_mode:"gimbal_control"å˜é‡æŒ‡é’ˆ.
  * @retval         none
  */
 static void gimbal_set_mode(gimbal_control_t* set_mode);
 
 /**
- * @brief          µ×ÅÌ²âÁ¿Êı¾İ¸üĞÂ£¬°üÀ¨µç»úËÙ¶È£¬Å·À­½Ç¶È£¬»úÆ÷ÈËËÙ¶È
- * @param[out]     gimbal_feedback_update:"gimbal_control"±äÁ¿Ö¸Õë.
+ * @brief          åº•ç›˜æµ‹é‡æ•°æ®æ›´æ–°ï¼ŒåŒ…æ‹¬ç”µæœºé€Ÿåº¦ï¼Œæ¬§æ‹‰è§’åº¦ï¼Œæœºå™¨äººé€Ÿåº¦
+ * @param[out]     gimbal_feedback_update:"gimbal_control"å˜é‡æŒ‡é’ˆ.
  * @retval         none
  */
 static void gimbal_feedback_update(gimbal_control_t* feedback_update);
 
 /**
- * @brief          ÔÆÌ¨Ä£Ê½¸Ä±ä£¬ÓĞĞ©²ÎÊıĞèÒª¸Ä±ä£¬ÀıÈç¿ØÖÆyaw½Ç¶ÈÉè¶¨ÖµÓ¦¸Ã±ä³Éµ±Ç°yaw½Ç¶È
- * @param[out]     mode_change:"gimbal_control"±äÁ¿Ö¸Õë.
+ * @brief          äº‘å°æ¨¡å¼æ”¹å˜ï¼Œæœ‰äº›å‚æ•°éœ€è¦æ”¹å˜ï¼Œä¾‹å¦‚æ§åˆ¶yawè§’åº¦è®¾å®šå€¼åº”è¯¥å˜æˆå½“å‰yawè§’åº¦
+ * @param[out]     mode_change:"gimbal_control"å˜é‡æŒ‡é’ˆ.
  * @retval         none
  */
 static void gimbal_mode_change_control_transit(gimbal_control_t* mode_change);
 
 /**
- * @brief          ¼ÆËãecdÓëoffset_ecdÖ®¼äµÄÏà¶Ô½Ç¶È
- * @param[in]      ecd: µç»úµ±Ç°±àÂë
- * @param[in]      offset_ecd: µç»úÖĞÖµ±àÂë
- * @retval         Ïà¶Ô½Ç¶È£¬µ¥Î»rad
+ * @brief          è®¡ç®—ecdä¸offset_ecdä¹‹é—´çš„ç›¸å¯¹è§’åº¦
+ * @param[in]      ecd: ç”µæœºå½“å‰ç¼–ç 
+ * @param[in]      offset_ecd: ç”µæœºä¸­å€¼ç¼–ç 
+ * @retval         ç›¸å¯¹è§’åº¦ï¼Œå•ä½rad
  */
 static fp32 motor_ecd_to_angle_change(uint16_t ecd, uint16_t offset_ecd);
 
 /**
- * @brief          ÉèÖÃÔÆÌ¨¿ØÖÆÉè¶¨Öµ£¬¿ØÖÆÖµÊÇÍ¨¹ıgimbal_behaviour_control_setº¯ÊıÉèÖÃµÄ
- * @param[out]     gimbal_set_control:"gimbal_control"±äÁ¿Ö¸Õë.
+ * @brief          è®¾ç½®äº‘å°æ§åˆ¶è®¾å®šå€¼ï¼Œæ§åˆ¶å€¼æ˜¯é€šè¿‡gimbal_behaviour_control_setå‡½æ•°è®¾ç½®çš„
+ * @param[out]     gimbal_set_control:"gimbal_control"å˜é‡æŒ‡é’ˆ.
  * @retval         none
  */
 static void gimbal_set_control(gimbal_control_t* set_control);
 
 /**
- * @brief          ¿ØÖÆÑ­»·£¬¸ù¾İ¿ØÖÆÉè¶¨Öµ£¬¼ÆËãµç»úµçÁ÷Öµ£¬½øĞĞ¿ØÖÆ
- * @param[out]     gimbal_control_loop:"gimbal_control"±äÁ¿Ö¸Õë.
+ * @brief          æ§åˆ¶å¾ªç¯ï¼Œæ ¹æ®æ§åˆ¶è®¾å®šå€¼ï¼Œè®¡ç®—ç”µæœºç”µæµå€¼ï¼Œè¿›è¡Œæ§åˆ¶
+ * @param[out]     gimbal_control_loop:"gimbal_control"å˜é‡æŒ‡é’ˆ.
  * @retval         none
  */
 static void gimbal_control_loop(gimbal_control_t* control_loop);
 
 /**
- * @brief          ÔÆÌ¨¿ØÖÆÄ£Ê½:GIMBAL_MOTOR_INIT
- * @param[out]     gimbal_motor:yawµç»ú»òÕßpitchµç»ú
+ * @brief          äº‘å°æ§åˆ¶æ¨¡å¼:GIMBAL_MOTOR_INIT
+ * @param[out]     gimbal_motor:yawç”µæœºæˆ–è€…pitchç”µæœº
  * @retval         none
  */
 static void gimbal_motor_init_angle_control(gimbal_motor_t* gimbal_motor);
 
 /**
- * @brief          ÔÆÌ¨¿ØÖÆÄ£Ê½:GIMBAL_MOTOR_GYRO£¬Ê¹ÓÃÍÓÂİÒÇ¼ÆËãµÄÅ·À­½Ç½øĞĞ¿ØÖÆ
- * @param[out]     gimbal_motor:yawµç»ú»òÕßpitchµç»ú
+ * @brief          äº‘å°æ§åˆ¶æ¨¡å¼:GIMBAL_MOTOR_GYROï¼Œä½¿ç”¨é™€èºä»ªè®¡ç®—çš„æ¬§æ‹‰è§’è¿›è¡Œæ§åˆ¶
+ * @param[out]     gimbal_motor:yawç”µæœºæˆ–è€…pitchç”µæœº
  * @retval         none
  */
 static void gimbal_motor_absolute_angle_control(gimbal_motor_t* gimbal_motor);
 
 /**
- * @brief          ÔÆÌ¨¿ØÖÆÄ£Ê½:GIMBAL_MOTOR_ENCONDE£¬Ê¹ÓÃ±àÂëÏà¶Ô½Ç½øĞĞ¿ØÖÆ
- * @param[out]     gimbal_motor:yawµç»ú»òÕßpitchµç»ú
+ * @brief          äº‘å°æ§åˆ¶æ¨¡å¼:GIMBAL_MOTOR_ENCONDEï¼Œä½¿ç”¨ç¼–ç ç›¸å¯¹è§’è¿›è¡Œæ§åˆ¶
+ * @param[out]     gimbal_motor:yawç”µæœºæˆ–è€…pitchç”µæœº
  * @retval         none
  */
 static void gimbal_motor_relative_angle_control(gimbal_motor_t* gimbal_motor);
 
 /**
- * @brief          ÔÆÌ¨¿ØÖÆÄ£Ê½:GIMBAL_MOTOR_RAW£¬µçÁ÷ÖµÖ±½Ó·¢ËÍµ½CAN×ÜÏß.
- * @param[out]     gimbal_motor:yawµç»ú»òÕßpitchµç»ú
+ * @brief          äº‘å°æ§åˆ¶æ¨¡å¼:GIMBAL_MOTOR_RAWï¼Œç”µæµå€¼ç›´æ¥å‘é€åˆ°CANæ€»çº¿.
+ * @param[out]     gimbal_motor:yawç”µæœºæˆ–è€…pitchç”µæœº
  * @retval         none
  */
 static void gimbal_motor_raw_angle_control(gimbal_motor_t* gimbal_motor);
 
 /**
- * @brief          ÔÚGIMBAL_MOTOR_GYROÄ£Ê½£¬ÏŞÖÆ½Ç¶ÈÉè¶¨,·ÀÖ¹³¬¹ı×î´ó
- * @param[out]     gimbal_motor:yawµç»ú»òÕßpitchµç»ú
+ * @brief          åœ¨GIMBAL_MOTOR_GYROæ¨¡å¼ï¼Œé™åˆ¶è§’åº¦è®¾å®š,é˜²æ­¢è¶…è¿‡æœ€å¤§
+ * @param[out]     gimbal_motor:yawç”µæœºæˆ–è€…pitchç”µæœº
  * @retval         none
  */
 static void gimbal_absolute_angle_limit(gimbal_motor_t* gimbal_motor, fp32 add);
 
 /**
- * @brief          ÔÚGIMBAL_MOTOR_ENCONDEÄ£Ê½£¬ÏŞÖÆ½Ç¶ÈÉè¶¨,·ÀÖ¹³¬¹ı×î´ó
- * @param[out]     gimbal_motor:yawµç»ú»òÕßpitchµç»ú
+ * @brief          åœ¨GIMBAL_MOTOR_ENCONDEæ¨¡å¼ï¼Œé™åˆ¶è§’åº¦è®¾å®š,é˜²æ­¢è¶…è¿‡æœ€å¤§
+ * @param[out]     gimbal_motor:yawç”µæœºæˆ–è€…pitchç”µæœº
  * @retval         none
  */
 static void gimbal_relative_angle_limit(gimbal_motor_t* gimbal_motor, fp32 add);
 
 /**
- * @brief ÔÆÌ¨¶ş½×ÏßĞÔ¿ØÖÆÆ÷³õÊ¼»¯
+ * @brief äº‘å°äºŒé˜¶çº¿æ€§æ§åˆ¶å™¨åˆå§‹åŒ–
  *
- * @param controller ÔÆÌ¨¶ş½×ÏßĞÔ¿ØÖÆÆ÷½á¹¹Ìå
- * @param k_feed_forward Ç°À¡ÏµÊı
- * @param k_angle_error ½Ç¶ÈÎó²îÏµÊı
- * @param k_angle_speed ½ÇËÙ¶ÈÏµÊı
- * @param max_out ×î´óÊä³öÖµ
- * @param min_out ×îĞ¡Êä³öÖµ
+ * @param controller äº‘å°äºŒé˜¶çº¿æ€§æ§åˆ¶å™¨ç»“æ„ä½“
+ * @param k_feed_forward å‰é¦ˆç³»æ•°
+ * @param k_angle_error è§’åº¦è¯¯å·®ç³»æ•°
+ * @param k_angle_speed è§’é€Ÿåº¦ç³»æ•°
+ * @param max_out æœ€å¤§è¾“å‡ºå€¼
+ * @param min_out æœ€å°è¾“å‡ºå€¼
  */
 static void gimbal_motor_second_order_linear_controller_init(gimbal_motor_second_order_linear_controller_t* controller,
                                                              fp32 k_feed_forward, fp32 k_angle_error,
                                                              fp32 k_angle_speed, fp32 max_out, fp32 min_out);
 
 /**
- * @brief ÔÆÌ¨¶ş½×ÏßĞÔ¿ØÖÆÆ÷¼ÆËã
+ * @brief äº‘å°äºŒé˜¶çº¿æ€§æ§åˆ¶å™¨è®¡ç®—
  *
 
- * @param controller ÔÆÌ¨¶ş½×ÏßĞÔ¿ØÖÆÆ÷½á¹¹Ìå
- * @param set_angle ½Ç¶ÈÉèÖÃÖµ
- * @param cur_angle µ±Ç°½Ç¶È
- * @param cur_angle_speed µ±Ç°½ÇËÙ¶È
- * @param cur_current µ±Ç°µçÁ÷
- * @return ·µ»ØÏµÍ³ÊäÈë ¼´µç»úµçÁ÷Öµ
+ * @param controller äº‘å°äºŒé˜¶çº¿æ€§æ§åˆ¶å™¨ç»“æ„ä½“
+ * @param set_angle è§’åº¦è®¾ç½®å€¼
+ * @param cur_angle å½“å‰è§’åº¦
+ * @param cur_angle_speed å½“å‰è§’é€Ÿåº¦
+ * @param cur_current å½“å‰ç”µæµ
+ * @return è¿”å›ç³»ç»Ÿè¾“å…¥ å³ç”µæœºç”µæµå€¼
  */
 static fp32 gimbal_motor_second_order_linear_controller_calc(gimbal_motor_second_order_linear_controller_t* controller,
                                                              fp32 set_angle, fp32 cur_angle, fp32 cur_angle_speed,
@@ -191,7 +232,7 @@ void FSM_TIM_Calculate_PeriodElapsedCallback_Avoid_Pitch(FSM_t* FSM);
 
 
 extern chassis_move_t chassis_move;
-//ÔÆÌ¨ÈÎÎñ½á¹¹Ìå
+//äº‘å°ä»»åŠ¡ç»“æ„ä½“
 gimbal_control_t gimbal_control;
 extern uint8_t Motor_Status[15];
 uint32_t GIMBAL_DWT_Count = 0;
@@ -199,34 +240,34 @@ uint32_t GIMBAL_DWT_Count = 0;
 cSMC pitch_smc;
 
 /**
- * @brief          ÔÆÌ¨ÈÎÎñ£¬¼ä¸ô GIMBAL_CONTROL_TIME 1ms
- * @param[in]      pvParameters: ¿Õ
+ * @brief          äº‘å°ä»»åŠ¡ï¼Œé—´éš” GIMBAL_CONTROL_TIME 1ms
+ * @param[in]      pvParameters: ç©º
  * @retval         none
  */
 float add = 0;
 
 void Gimbal_Task(void const* argument)
 {
-    // µÈ´ıÍÓÂİÒÇÈÎÎñ¸üĞÂÍÓÂİÒÇÊı¾İ
+    // ç­‰å¾…é™€èºä»ªä»»åŠ¡æ›´æ–°é™€èºä»ªæ•°æ®
     // wait a time
     vTaskDelay(GIMBAL_TASK_INIT_TIME);
 
     // gimbal init
-    // ÔÆÌ¨³õÊ¼»¯
+    // äº‘å°åˆå§‹åŒ–
     gimbal_init(&gimbal_control);
 
-    gimbal_feedback_update(&gimbal_control); // ÔÆÌ¨Êı¾İ·´À¡
+    gimbal_feedback_update(&gimbal_control); // äº‘å°æ•°æ®åé¦ˆ
     PID_Set_Integral_Error(&gimbal_control.gimbal_second_yaw_GM6020.GM6020.PID_Angle, 0.0f);
     PID_Set_Integral_Error(&gimbal_control.gimbal_second_yaw_GM6020.GM6020.PID_Omega, 0.0f);
     while (1)
     {
-        gimbal_set_mode(&gimbal_control); // ÉèÖÃÔÆÌ¨¿ØÖÆÄ£Ê½
-        gimbal_mode_change_control_transit(&gimbal_control); // ¿ØÖÆÄ£Ê½ÇĞ»» ¿ØÖÆÊı¾İ¹ı¶É
-        gimbal_feedback_update(&gimbal_control); // ÔÆÌ¨Êı¾İ·´À¡
-        gimbal_set_control(&gimbal_control); // ÉèÖÃÔÆÌ¨¿ØÖÆÁ¿
-        gimbal_control_loop(&gimbal_control); // ÔÆÌ¨¿ØÖÆ¼ÆËã
+        gimbal_set_mode(&gimbal_control); // è®¾ç½®äº‘å°æ§åˆ¶æ¨¡å¼
+        gimbal_mode_change_control_transit(&gimbal_control); // æ§åˆ¶æ¨¡å¼åˆ‡æ¢ æ§åˆ¶æ•°æ®è¿‡æ¸¡
+        gimbal_feedback_update(&gimbal_control); // äº‘å°æ•°æ®åé¦ˆ
+        gimbal_set_control(&gimbal_control); // è®¾ç½®äº‘å°æ§åˆ¶é‡
+        gimbal_control_loop(&gimbal_control); // äº‘å°æ§åˆ¶è®¡ç®—
         gimbal_output_to_motor(&gimbal_control);
-        gimbal_keep_alive(&gimbal_control); // ÅĞ¶Ïµç»úÊÇ·ñ¶¼ÉÏÏß
+        gimbal_keep_alive(&gimbal_control); // åˆ¤æ–­ç”µæœºæ˜¯å¦éƒ½ä¸Šçº¿
         // Motor_DM_Normal_CAN_Send_Enable(&gimbal_control.gimbal_pitch_j4310.dm_gimbal_motor);
         //FSM_TIM_Calculate_PeriodElapsedCallback_Avoid(&gimbal_control.FSM);
         //FSM_TIM_Calculate_PeriodElapsedCallback_Avoid_Pitch(&gimbal_control.FSM_Pitch);
@@ -239,9 +280,9 @@ void Gimbal_Task(void const* argument)
 }
 
 /**
- * @brief          ·µ»Øyaw µç»úÊı¾İÖ¸Õë
+ * @brief          è¿”å›yaw ç”µæœºæ•°æ®æŒ‡é’ˆ
  * @param[in]      none
- * @retval         yawµç»úÖ¸Õë
+ * @retval         yawç”µæœºæŒ‡é’ˆ
  */
 const gimbal_motor_t* get_yaw_motor_point(void)
 {
@@ -249,7 +290,7 @@ const gimbal_motor_t* get_yaw_motor_point(void)
 }
 
 /**
- * @brief          ·µ»Øpitch µç»úÊı¾İÖ¸Õë
+ * @brief          è¿”å›pitch ç”µæœºæ•°æ®æŒ‡é’ˆ
  * @param[in]      none
  * @retval         pitch
  */
@@ -259,8 +300,8 @@ const gimbal_motor_t* get_pitch_motor_point(void)
 }
 
 /**
- * @brief          ³õÊ¼»¯"gimbal_control"±äÁ¿£¬°üÀ¨pid³õÊ¼»¯£¬ Ò£¿ØÆ÷Ö¸Õë³õÊ¼»¯£¬ÔÆÌ¨µç»úÖ¸Õë³õÊ¼»¯£¬ÍÓÂİÒÇ½Ç¶ÈÖ¸Õë³õÊ¼»¯
- * @param[out]     init:"gimbal_control"±äÁ¿Ö¸Õë.
+ * @brief          åˆå§‹åŒ–"gimbal_control"å˜é‡ï¼ŒåŒ…æ‹¬pidåˆå§‹åŒ–ï¼Œ é¥æ§å™¨æŒ‡é’ˆåˆå§‹åŒ–ï¼Œäº‘å°ç”µæœºæŒ‡é’ˆåˆå§‹åŒ–ï¼Œé™€èºä»ªè§’åº¦æŒ‡é’ˆåˆå§‹åŒ–
+ * @param[out]     init:"gimbal_control"å˜é‡æŒ‡é’ˆ.
  * @retval         none
  */
 static void gimbal_init(gimbal_control_t* init)
@@ -279,33 +320,33 @@ static void gimbal_init(gimbal_control_t* init)
     const static fp32 gimbal_yaw_auto_scan_order_filter[1] = {GIMBAL_YAW_AUTO_SCAN_NUM};
     const static fp32 gimbal_pitch_auto_scan_order_filter[1] = {GIMBAL_PITCH_AUTO_SCAN_NUM};
 
-    // ¸øµ×ÅÌ¸úËæÔÆÌ¨Ä£Ê½ÓÃµÄ
+    // ç»™åº•ç›˜è·Ÿéšäº‘å°æ¨¡å¼ç”¨çš„
     gimbal_control.gimbal_second_yaw_GM6020.zero_ecd_flag = GIMBAL_YAW_LAST_OFFSET_ENCODE;
     gimbal_control.gimbal_second_yaw_GM6020.last_zero_ecd = GIMBAL_YAW_LAST_OFFSET_ENCODE;
 
-    // ÔÆÌ¨¼ÆËãÏà¶Ô½ÇÓÃ
+    // äº‘å°è®¡ç®—ç›¸å¯¹è§’ç”¨
     gimbal_control.gimbal_second_yaw_GM6020.frist_ecd = GIMBAL_YAW_OFFSET_ENCODE;
 
-    // ÍÓÂİÒÇÊı¾İÖ¸Õë»ñÈ¡
+    // é™€èºä»ªæ•°æ®æŒ‡é’ˆè·å–
     init->gimbal_INS_point = get_INS_point();
-    // Ò£¿ØÆ÷Êı¾İÖ¸Õë»ñÈ¡
+    // é¥æ§å™¨æ•°æ®æŒ‡é’ˆè·å–
     init->gimbal_rc_ctrl = get_remote_control_point();
-    // »ñÈ¡ÉÏÎ»»úÊÓ¾õÊı¾İÖ¸Õë
+    // è·å–ä¸Šä½æœºè§†è§‰æ•°æ®æŒ‡é’ˆ
     init->gimbal_vision_point = get_vision_gimbal_point();
-    // »ñÈ¡VT13Êı¾İÖ¸Õë
+    // è·å–VT13æ•°æ®æŒ‡é’ˆ
     init->gimbal_vt13_ctrl = get_VT13_rc_control_point();
-    // VT13Ò£¿ØÆ÷Ö¸Õë
-    // »ñÈ¡×Ô¶¯ÒÆ¶¯½á¹¹Ìå
+    // VT13é¥æ§å™¨æŒ‡é’ˆ
+    // è·å–è‡ªåŠ¨ç§»åŠ¨ç»“æ„ä½“
     // init->auto_move_point = get_auto_move_point();
-    // »ñÈ¡ÔÆÌ¨¸úËæÖ¸Õë
+    // è·å–äº‘å°è·ŸéšæŒ‡é’ˆ
     // init->vision_target_follow_state = get_vision_target_follow_point();
 
-    // ³õÊ¼»¯µç»úÄ£Ê½
+    // åˆå§‹åŒ–ç”µæœºæ¨¡å¼
     init->gimbal_second_yaw_GM6020.gimbal_motor_mode = init->gimbal_second_yaw_GM6020.last_gimbal_motor_mode =
         GIMBAL_MOTOR_RAW;
     init->gimbal_pitch_j4310.gimbal_motor_mode = init->gimbal_pitch_j4310.last_gimbal_motor_mode = GIMBAL_MOTOR_RAW;
 
-    //³õÊ¼»¯ÔÆÌ¨µç»ú¶ş½×¿ØÖÆÆ÷
+    //åˆå§‹åŒ–äº‘å°ç”µæœºäºŒé˜¶æ§åˆ¶å™¨
     gimbal_motor_second_order_linear_controller_init(
         &init->gimbal_second_yaw_GM6020.gimbal_motor_second_order_linear_controller, YAW_FEED_FORWARD, K_YAW_ANGLE_ERROR,
         K_YAW_ANGLE_SPEED, YAW_MAX_OUT, YAW_MIX_OUT);
@@ -315,7 +356,7 @@ static void gimbal_init(gimbal_control_t* init)
 
     Motor_DM_Normal_Init(&init->gimbal_pitch_j4310.dm_gimbal_motor, &hfdcan2, 0x11, 0x01, Motor_DM_Control_Method_NORMAL_MIT,4 * PI, 30.0f, 10.0f, 3.0f);
 
-    //´ïÃîµç»ú³õÊ¼»¯
+    //è¾¾å¦™ç”µæœºåˆå§‹åŒ–
     Motor_GM6020_Init(&init->gimbal_second_yaw_GM6020.GM6020, &hfdcan1, CAN_Motor_ID_0x205, Motor_DJI_Control_Method_GYRO_ANGLE,
                       -5400, Motor_DJI_Power_Limit_Status_ENABLE, Motor_DJI_GM6020_Driver_Version_2023, 24.0f, 3.0f);
     // Motor_DM_1_To_4_Init(&init->gimbal_pitch_j4310.dm_gimbal_1_To_4motor, &hfdcan2, Motor_DM_ID_0x305,
@@ -323,39 +364,39 @@ static void gimbal_init(gimbal_control_t* init)
     // Motor_DM_1_To_4_Init(&init->gimbal_second_yaw_j4310.dm_gimbal_1_To_4motor, &hfdcan3, Motor_DM_ID_0x305,
     //                      Motor_DM_Control_Method_1_TO_4_GYRO_ANGLE_YAW, 0, 10.261194f);
 
-    // ÔÆÌ¨Êı¾İ¸üĞÂ
+    // äº‘å°æ•°æ®æ›´æ–°
     gimbal_feedback_update(init);
 
-    // yawÖáµç»ú³õÊ¼»¯
+    // yawè½´ç”µæœºåˆå§‹åŒ–
     init->gimbal_second_yaw_GM6020.absolute_angle_set = init->gimbal_second_yaw_GM6020.absolute_angle;
     init->gimbal_second_yaw_GM6020.relative_angle_set = init->gimbal_second_yaw_GM6020.GM6020.Rx_Data.Now_Angle;
     init->gimbal_second_yaw_GM6020.motor_gyro_set = init->gimbal_second_yaw_GM6020.motor_gyro;
-    // pitchÖáµç»ú³õÊ¼»¯
+    // pitchè½´ç”µæœºåˆå§‹åŒ–
     init->gimbal_pitch_j4310.absolute_angle_set = init->gimbal_pitch_j4310.absolute_angle;
     init->gimbal_pitch_j4310.relative_angle_set = init->gimbal_pitch_j4310.relative_angle;
     init->gimbal_pitch_j4310.motor_gyro_set = init->gimbal_pitch_j4310.motor_gyro;
 
-    //³õÊ¼»¯ÔÆÌ¨×Ô¶¯É¨ÃèµÍÍ¨ÂË²¨
+    //åˆå§‹åŒ–äº‘å°è‡ªåŠ¨æ‰«æä½é€šæ»¤æ³¢
     first_order_filter_init(&init->gimbal_auto_scan.pitch_auto_scan_first_order_filter, GIMBAL_CONTROL_TIME,
                             gimbal_pitch_auto_scan_order_filter);
     first_order_filter_init(&init->gimbal_auto_scan.yaw_auto_scan_first_order_filter, GIMBAL_CONTROL_TIME,
                             gimbal_yaw_auto_scan_order_filter);
 
-    // ³õÊ¼»¯ÔÆÌ¨×Ô¶¯É¨Ãè½á¹¹ÌåµÄÉ¨Ãè·¶Î§
+    // åˆå§‹åŒ–äº‘å°è‡ªåŠ¨æ‰«æç»“æ„ä½“çš„æ‰«æèŒƒå›´
     init->gimbal_auto_scan.pitch_range = PITCH_SCAN_RANGE;
     init->gimbal_auto_scan.yaw_range = YAW_SCAN_RANGE;
-    // ³õÊ¼»¯ÔÆÌ¨×Ô¶¯É¨ÃèÖÜÆÚ
+    // åˆå§‹åŒ–äº‘å°è‡ªåŠ¨æ‰«æå‘¨æœŸ
     init->gimbal_auto_scan.scan_pitch_frequency = PITCH_SCAN_FREQUENCY;
     init->gimbal_auto_scan.scan_yaw_frequency = YAW_SCAN_FREQUENCY;
-    //»ñÈ¡ÔÆÌ¨×Ô¶¯É¨Ãè³õÊ¼»¯Ê±¼ä
+    //è·å–äº‘å°è‡ªåŠ¨æ‰«æåˆå§‹åŒ–æ—¶é—´
     init->gimbal_auto_scan.scan_begin_time = TIME_MS_TO_S(HAL_GetTick());
     init->gimbal_auto_scan.scan_transit_time = 0.0f;
-    //pitchÖáÉ¨ÃèÖĞĞÄÖµ
+    //pitchè½´æ‰«æä¸­å¿ƒå€¼
     //init->gimbal_auto_scan.pitch_center_value = init->gimbal_auto_scan.pitch_range;
     init->gimbal_auto_scan.pitch_center_value = PITCH_CENTER_VAL;
     init->gimbal_auto_scan.yaw_center_value = -0.1f;
 
-    //ESO×´Ì¬¹Û²âÆ÷
+    //ESOçŠ¶æ€è§‚æµ‹å™¨
     init->gimbal_pitch_j4310.theta_prediction = 0.0f;
     init->gimbal_pitch_j4310.omega_prediction = 0.0f;
     init->gimbal_pitch_j4310.disturbance_prediction = 0.0f;
@@ -364,7 +405,7 @@ static void gimbal_init(gimbal_control_t* init)
     init->gimbal_pitch_j4310.disturbance_prediction_last = 0.0f;
 
     init->gimbal_pitch_j4310.w0 = 15;
-    init->gimbal_pitch_j4310.I = 0.09f;
+    init->gimbal_pitch_j4310.I = 0.00828f; /* å®æµ‹ Pitch è½¬åŠ¨æƒ¯é‡ (g_pitch_id.j_kg_m2, åŸ 0.09f) */
 
     init->gimbal_second_yaw_GM6020.theta_prediction = 0.0f;
     init->gimbal_second_yaw_GM6020.omega_prediction = 0.0f;
@@ -374,9 +415,9 @@ static void gimbal_init(gimbal_control_t* init)
     init->gimbal_second_yaw_GM6020.disturbance_prediction_last = 0.0f;
 
     init->gimbal_second_yaw_GM6020.w0 = 50.0f;
-    init->gimbal_second_yaw_GM6020.I = 0.01574f;
+    init->gimbal_second_yaw_GM6020.I = 0.0226f; /* å®æµ‹é«˜é¢‘è½¬åŠ¨æƒ¯é‡ (4è½®å‡å€¼ ~0.0226 kgÂ·m^2, åŸ 0.01574) */
 
-    // ÉèÖÃpitchÖáÏà¶Ô½Ç×î´óÖµ
+    // è®¾ç½®pitchè½´ç›¸å¯¹è§’æœ€å¤§å€¼
     init->gimbal_pitch_j4310.max_relative_angle = 0.44f;
     init->gimbal_pitch_j4310.min_relative_angle = 0.11f;
     init->gimbal_pitch_j4310.max_absolute_angle = 0.35f;//0.2f;//0.30f;//0.35f;
@@ -386,7 +427,7 @@ static void gimbal_init(gimbal_control_t* init)
     init->gimbal_second_yaw_GM6020.max_relative_angle = 0.6f;
     init->gimbal_second_yaw_GM6020.min_relative_angle = -0.8f;
 
-    //PitchÖáPID½Ç¶È»·PID
+    //Pitchè½´PIDè§’åº¦ç¯PID
     PID_Init(&init->gimbal_pitch_j4310.PID_Angle,
         Pitch_ANGLE_PID_KP,
         Pitch_ANGLE_PID_KI,
@@ -400,7 +441,7 @@ static void gimbal_init(gimbal_control_t* init)
         Pitch_ANGLE_I_Variable_Speed_B,
         Pitch_ANGLE_I_Separate_Threshold,
         PID_D_First_DISABLE);
-    //PitchÖáPID½ÇËÙ¶È»·PID
+    //Pitchè½´PIDè§’é€Ÿåº¦ç¯PID
     PID_Init(&init->gimbal_pitch_j4310.PID_Omega,
         Pitch_Speed_PID_KP,
         Pitch_Speed_PID_KI,
@@ -426,51 +467,51 @@ static void gimbal_init(gimbal_control_t* init)
              Motor_Steer_Omega_PID_MAX_OUT, 0.001f, Motor_Steer_Omega_PID_DEAD_ZONE,
              Motor_Steer_Omega_I_Variable_Speed_A, Motor_Steer_Omega_I_Variable_Speed_B,
              Motor_Steer_Omega_I_Separate_Threshold, PID_D_First_ENABLE);
-    //yawÖáÏà¶Ô½Ç¿ØÖÆPID³õÊ¼»¯
+    //yawè½´ç›¸å¯¹è§’æ§åˆ¶PIDåˆå§‹åŒ–
     PID_Init(&init->gimbal_second_yaw_GM6020.PID_Relative_Angle, First_YAW_RELATIVE_ANGLE_PID_KP, First_YAW_RELATIVE_ANGLE_PID_KI,
              First_YAW_RELATIVE_ANGLE_PID_KD,
              First_YAW_RELATIVE_ANGLE_PID_KF, First_YAW_RELATIVE_ANGLE_PID_MAX_IOUT, First_YAW_RELATIVE_ANGLE_PID_MAX_OUT, 0.001f,
              First_YAW_RELATIVE_ANGLE_PID_DEAD_ZONE, First_YAW_RELATIVE_ANGLE_I_Variable_Speed_A, First_YAW_RELATIVE_ANGLE_I_Variable_Speed_B,
              First_YAW_RELATIVE_ANGLE_I_Separate_Threshold, PID_D_First_ENABLE);
-    //Ğ¡yawÖáPID½ÇËÙ¶È»·PID
+    //å°yawè½´PIDè§’é€Ÿåº¦ç¯PID
     PID_Init(&init->gimbal_second_yaw_GM6020.PID_Relative_Omega, First_YAW_RELATIVE_Speed_PID_KP, First_YAW_RELATIVE_Speed_PID_KI,
              First_YAW_RELATIVE_Speed_PID_KD,
              First_YAW_RELATIVE_Speed_PID_KF, First_YAW_RELATIVE_Speed_PID_MAX_IOUT, First_YAW_RELATIVE_Speed_PID_MAX_OUT, 0.001f,
              First_YAW_RELATIVE_Speed_PID_DEAD_ZONE, First_YAW_RELATIVE_Speed_I_Variable_Speed_A, First_YAW_RELATIVE_Speed_I_Variable_Speed_B,
              First_YAW_RELATIVE_Speed_I_Separate_Threshold, PID_D_First_ENABLE);
-    //yawÖá¾ø¶Ô½Ç¿ØÖÆPID³õÊ¼»¯
+    //yawè½´ç»å¯¹è§’æ§åˆ¶PIDåˆå§‹åŒ–
     PID_Init(&init->gimbal_second_yaw_GM6020.Absloute_Angle_PID, YAW_ABSLOUTE_ANGLE_PID_KP, YAW_ABSLOUTE_ANGLE_PID_KI,
              YAW_ABSLOUTE_ANGLE_PID_KD, YAW_ABSLOUTE_ANGLE_PID_KF, YAW_ABSLOUTE_ANGLE_PID_MAX_IOUT,
              YAW_ABSLOUTE_ANGLE_PID_MAX_OUT, PID_D_T, YAW_ABSLOUTE_ANGLE_PID_DEAD_ZONE,
              YAW_ABSLOUTE_ANGLE_I_Variable_Speed_A, YAW_ABSLOUTE_ANGLE_I_Variable_Speed_B,
              YAW_ABSLOUTE_ANGLE_I_Separate_Threshold, PID_D_First_ENABLE);
 
-    //pitchÖá¾ø¶Ô½Ç¶È¿ØÖÆPID³õÊ¼»¯
+    //pitchè½´ç»å¯¹è§’åº¦æ§åˆ¶PIDåˆå§‹åŒ–
     // PID_Init(&init->gimbal_pitch_j4310.Absloute_Angle_PID, PITCH_ABSLOUTE_ANGLE_PID_KP, PITCH_ABSLOUTE_ANGLE_PID_KI,
     //          PITCH_ABSLOUTE_ANGLE_PID_KD, PITCH_ABSLOUTE_ANGLE_PID_KF, PITCH_ABSLOUTE_ANGLE_PID_MAX_IOUT,
     //          PITCH_ABSLOUTE_ANGLE_PID_MAX_OUT, PID_D_T, PITCH_ABSLOUTE_ANGLE_PID_DEAD_ZONE,
     //          PITCH_ABSLOUTE_ANGLE_I_Variable_Speed_A, PITCH_ABSLOUTE_ANGLE_I_Variable_Speed_B,
     //          PITCH_ABSLOUTE_ANGLE_I_Separate_Threshold, PID_D_First_DISABLE);
 
-    //Ğ¡yawÖáPID½Ç¶È»·PID
+    //å°yawè½´PIDè§’åº¦ç¯PID
     PID_Init(&init->gimbal_second_yaw_GM6020.dm_gimbal_1_To_4motor.Angle_PID, Second_YAW_ANGLE_PID_KP,
              Second_YAW_ANGLE_PID_KI, Second_YAW_ANGLE_PID_KD, Second_YAW_ANGLE_PID_KF, Second_YAW_ANGLE_PID_MAX_IOUT,
              Second_YAW_ANGLE_PID_MAX_OUT, 0.001f, Second_YAW_ANGLE_PID_DEAD_ZONE, Second_YAW_ANGLE_I_Variable_Speed_A,
              Second_YAW_ANGLE_I_Variable_Speed_B, Second_YAW_ANGLE_I_Separate_Threshold, PID_D_First_ENABLE);
-    //Ğ¡yawÖáPID½ÇËÙ¶È»·PID
+    //å°yawè½´PIDè§’é€Ÿåº¦ç¯PID
     PID_Init(&init->gimbal_second_yaw_GM6020.dm_gimbal_1_To_4motor.Omega_PID, Second_YAW_Speed_PID_KP,
              Second_YAW_Speed_PID_KI, Second_YAW_Speed_PID_KD, Second_YAW_Speed_PID_KF, Second_YAW_Speed_PID_MAX_IOUT,
              Second_YAW_Speed_PID_MAX_OUT, 0.001f, Second_YAW_Speed_PID_DEAD_ZONE, Second_YAW_Speed_I_Variable_Speed_A,
              Second_YAW_Speed_I_Variable_Speed_B, Second_YAW_Speed_I_Separate_Threshold, PID_D_First_ENABLE);
 
-    //yawÖá×ÔÃéÔöÁ¿PID³õÊ¼»¯
+    //yawè½´è‡ªç„å¢é‡PIDåˆå§‹åŒ–
     PID_Init(&init->YAW_Increment_Error, YAW_INCREMENT_ERROR_PID_KP, YAW_INCREMENT_ERROR_PID_KI,
              YAW_INCREMENT_ERROR_PID_KD, YAW_INCREMENT_ERROR_PID_KF, YAW_INCREMENT_ERROR_PID_MAX_IOUT,
              YAW_INCREMENT_ERROR_PID_MAX_OUT, PID_D_T, YAW_INCREMENT_ERROR_PID__DEAD_ZONE,
              YAW_INCREMENT_ERROR_I_Variable_Speed_A, YAW_INCREMENT_ERROR_I_Variable_Speed_B,
              YAW_INCREMENT_ERROR_I_Separate_Threshold, PID_D_First_DISABLE);
 
-    //pitchÖá×ÔÃéÔöÁ¿PID³õÊ¼»¯
+    //pitchè½´è‡ªç„å¢é‡PIDåˆå§‹åŒ–
     // PID_Init(&init->PITCH_Increment_Error, PITCH_INCREMENT_ERROR_PID_KP, PITCH_INCREMENT_ERROR_PID_KI,
     //          PITCH_INCREMENT_ERROR_PID_KD, PITCH_INCREMENT_ERROR_PID_KF, PITCH_INCREMENT_ERROR_PID_MAX_IOUT,
     //          PITCH_INCREMENT_ERROR_PID_MAX_OUT, PID_D_T, PITCH_INCREMENT_ERROR_PID__DEAD_ZONE,
@@ -484,6 +525,35 @@ static void gimbal_init(gimbal_control_t* init)
                                PITCH_SMC_U_MAX, PITCH_SMC_POS_EPS);
     cSMC_Clear(&pitch_smc);
 
+#if GIMBAL_YAW_PRBS_ISID_ENABLE
+    {
+        PrbsIsidConfig yaw_id_cfg = prbs_isid_default_yaw_config();
+        yaw_id_cfg.yaw_travel_max_deg = 20.0f;
+        yaw_id_cfg.torque_limit_nm = YAW_LQR_I_MAX * YAW_KT;
+        yaw_id_cfg.loop_reaction_reserve_nm = 0.6f;
+        yaw_id_cfg.prbs_amp_min_nm = 0.15f;
+        yaw_id_cfg.prbs_amp_max_nm = 0.55f;
+        prbs_isid_init(&g_yaw_id, &yaw_id_cfg);
+        prbs_isid_set_enable(&g_yaw_id, 0U);
+    }
+#endif
+
+#if GIMBAL_PITCH_PRBS_ISID_ENABLE
+    {
+        PrbsIsidConfig pitch_id_cfg = prbs_isid_default_pitch_config();
+        pitch_id_cfg.start_min_deg = -12.0f;
+        pitch_id_cfg.start_max_deg = 12.0f;
+        pitch_id_cfg.abort_min_deg = -22.0f;
+        pitch_id_cfg.abort_max_deg = 18.0f;
+        pitch_id_cfg.torque_limit_nm = 3.0f;
+        pitch_id_cfg.loop_reaction_reserve_nm = 0.8f;
+        pitch_id_cfg.prbs_amp_min_nm = 0.15f;
+        pitch_id_cfg.prbs_amp_max_nm = 0.60f;
+        prbs_isid_init(&g_pitch_id, &pitch_id_cfg);
+        prbs_isid_set_enable(&g_pitch_id, 0U);
+    }
+#endif
+
     FSM_Init(&init->FSM, 4, Normal);
     FSM_Init(&init->FSM_Pitch, 4, Normal);
 
@@ -496,8 +566,8 @@ static void gimbal_init(gimbal_control_t* init)
 }
 
 /**
- * @brief          ÉèÖÃÔÆÌ¨¿ØÖÆÄ£Ê½£¬Ö÷ÒªÔÚ'gimbal_behaviour_mode_set'º¯ÊıÖĞ¸Ä±ä
- * @param[out]     gimbal_set_mode:"gimbal_control"±äÁ¿Ö¸Õë.
+ * @brief          è®¾ç½®äº‘å°æ§åˆ¶æ¨¡å¼ï¼Œä¸»è¦åœ¨'gimbal_behaviour_mode_set'å‡½æ•°ä¸­æ”¹å˜
+ * @param[out]     gimbal_set_mode:"gimbal_control"å˜é‡æŒ‡é’ˆ.
  * @retval         none
  */
 static void  gimbal_set_mode(gimbal_control_t* set_mode)
@@ -510,8 +580,8 @@ static void  gimbal_set_mode(gimbal_control_t* set_mode)
 }
 
 /**
- * @brief          µ×ÅÌ²âÁ¿Êı¾İ¸üĞÂ£¬°üÀ¨µç»úËÙ¶È£¬Å·À­½Ç¶È£¬»úÆ÷ÈËËÙ¶È
- * @param[out]     gimbal_feedback_update:"gimbal_control"±äÁ¿Ö¸Õë.
+ * @brief          åº•ç›˜æµ‹é‡æ•°æ®æ›´æ–°ï¼ŒåŒ…æ‹¬ç”µæœºé€Ÿåº¦ï¼Œæ¬§æ‹‰è§’åº¦ï¼Œæœºå™¨äººé€Ÿåº¦
+ * @param[out]     gimbal_feedback_update:"gimbal_control"å˜é‡æŒ‡é’ˆ.
  * @retval         none
  */
 static void gimbal_feedback_update(gimbal_control_t* feedback_update)
@@ -520,7 +590,7 @@ static void gimbal_feedback_update(gimbal_control_t* feedback_update)
     {
         return;
     }
-    // ÔÆÌ¨Êı¾İ¸üĞÂ
+    // äº‘å°æ•°æ®æ›´æ–°
     feedback_update->gimbal_pitch_j4310.absolute_angle = feedback_update->gimbal_INS_point->Pitch;
     feedback_update->gimbal_pitch_j4310.relative_angle = Math_Modulus_Normalization(
         feedback_update->gimbal_pitch_j4310.dm_gimbal_motor.Rx_Data.Now_Angle, 2 * PI);
@@ -529,16 +599,16 @@ static void gimbal_feedback_update(gimbal_control_t* feedback_update)
     feedback_update->gimbal_second_yaw_GM6020.absolute_angle = feedback_update->gimbal_INS_point->Yaw;
     feedback_update->gimbal_second_yaw_GM6020.relative_angle = Math_Modulus_Normalization(
         feedback_update->gimbal_second_yaw_GM6020.GM6020.Rx_Data.Now_Angle, 2 * PI);
-    //ÊµÊ±»ñÈ¡¾ø¶Ô½Ç×î´óÖµ
+    //å®æ—¶è·å–ç»å¯¹è§’æœ€å¤§å€¼
     feedback_update->gimbal_second_yaw_GM6020.max_absolute_angle = feedback_update->gimbal_INS_point->Yaw + feedback_update->gimbal_second_yaw_GM6020.
         max_relative_angle - feedback_update->gimbal_second_yaw_GM6020.relative_angle;
     feedback_update->gimbal_second_yaw_GM6020.min_absolute_angle = feedback_update->gimbal_INS_point->Yaw - feedback_update->gimbal_second_yaw_GM6020.
         relative_angle + feedback_update->gimbal_second_yaw_GM6020.min_relative_angle;
-    //ÊµÊ±»ñÈ¡¾ø¶Ô½ÇÖĞÖµ
+    //å®æ—¶è·å–ç»å¯¹è§’ä¸­å€¼
     // feedback_update->gimbal_auto_scan.yaw_center_value = Math_Modulus_Normalization(feedback_update->gimbal_second_yaw_GM6020.absolute_angle -
     //     feedback_update->gimbal_second_yaw_GM6020.relative_angle, 2 * PI);
 
-    //ESO¹Û²âÆ÷
+    //ESOè§‚æµ‹å™¨
     fp32 dt = DWT_GetDeltaT(&GIMBAL_DWT_Count);
     feedback_update->gimbal_pitch_j4310.dt = dt;
     fp32 z1 = feedback_update->gimbal_pitch_j4310.theta_prediction;
@@ -564,6 +634,8 @@ static void gimbal_feedback_update(gimbal_control_t* feedback_update)
     fp32 z2_l_yaw = feedback_update->gimbal_second_yaw_GM6020.omega_prediction_last;
     fp32 z3_l_yaw = feedback_update->gimbal_second_yaw_GM6020.disturbance_prediction_last;
     fp32 w0_yaw = feedback_update->gimbal_second_yaw_GM6020.w0;
+    Math_Constrain(&w0_yaw, 5.0f, 60.0f);
+    feedback_update->gimbal_second_yaw_GM6020.w0 = w0_yaw;
     fp32 e_yaw = z1_yaw - feedback_update->gimbal_INS_point->Yaw;
     if (e_yaw > PI) {
         e_yaw =  e_yaw - 2.0f * PI ;
@@ -593,10 +665,10 @@ static void gimbal_feedback_update(gimbal_control_t* feedback_update)
  * @retval         relative angle, unit rad
  */
 /**
- * @brief          ¼ÆËãecdÓëoffset_ecdÖ®¼äµÄÏà¶Ô½Ç¶È
- * @param[in]      ecd: µç»úµ±Ç°±àÂë
- * @param[in]      offset_ecd: µç»úÖĞÖµ±àÂë
- * @retval         Ïà¶Ô½Ç¶È£¬µ¥Î»rad
+ * @brief          è®¡ç®—ecdä¸offset_ecdä¹‹é—´çš„ç›¸å¯¹è§’åº¦
+ * @param[in]      ecd: ç”µæœºå½“å‰ç¼–ç 
+ * @param[in]      offset_ecd: ç”µæœºä¸­å€¼ç¼–ç 
+ * @retval         ç›¸å¯¹è§’åº¦ï¼Œå•ä½rad
  */
 static fp32 motor_ecd_to_angle_change(uint16_t ecd, uint16_t offset_ecd)
 {
@@ -620,8 +692,8 @@ static fp32 motor_ecd_to_angle_change(uint16_t ecd, uint16_t offset_ecd)
  * @retval         none
  */
 /**
- * @brief          ÔÆÌ¨Ä£Ê½¸Ä±ä£¬ÓĞĞ©²ÎÊıĞèÒª¸Ä±ä£¬ÀıÈç¿ØÖÆyaw½Ç¶ÈÉè¶¨ÖµÓ¦¸Ã±ä³Éµ±Ç°yaw½Ç¶È
- * @param[out]     gimbal_mode_change:"gimbal_control"±äÁ¿Ö¸Õë.
+ * @brief          äº‘å°æ¨¡å¼æ”¹å˜ï¼Œæœ‰äº›å‚æ•°éœ€è¦æ”¹å˜ï¼Œä¾‹å¦‚æ§åˆ¶yawè§’åº¦è®¾å®šå€¼åº”è¯¥å˜æˆå½“å‰yawè§’åº¦
+ * @param[out]     gimbal_mode_change:"gimbal_control"å˜é‡æŒ‡é’ˆ.
  * @retval         none
  */
 static void gimbal_mode_change_control_transit(gimbal_control_t* gimbal_mode_change)
@@ -630,7 +702,7 @@ static void gimbal_mode_change_control_transit(gimbal_control_t* gimbal_mode_cha
     {
         return;
     }
-    // yawµç»ú×´Ì¬»úÇĞ»»±£´æÊı¾İ
+    // yawç”µæœºçŠ¶æ€æœºåˆ‡æ¢ä¿å­˜æ•°æ®
     if (gimbal_mode_change->gimbal_second_yaw_GM6020.last_gimbal_motor_mode != GIMBAL_MOTOR_INIT && gimbal_mode_change->
         gimbal_second_yaw_GM6020.gimbal_motor_mode == GIMBAL_MOTOR_INIT)
     {
@@ -641,6 +713,7 @@ static void gimbal_mode_change_control_transit(gimbal_control_t* gimbal_mode_cha
         // Motor_DM_Normal_CAN_Send_Enable(&gimbal_mode_change->gimbal_pitch_j4310.dm_gimbal_motor);
         PID_Set_Integral_Error(&gimbal_control.gimbal_second_yaw_GM6020.PID_Angle,0.0f);
         PID_Set_Integral_Error(&gimbal_control.gimbal_second_yaw_GM6020.PID_Omega,0.0f);
+        g_yaw_integral = 0.0f;
     }
     else if (gimbal_mode_change->gimbal_second_yaw_GM6020.last_gimbal_motor_mode != GIMBAL_MOTOR_RAW &&
         gimbal_mode_change->gimbal_second_yaw_GM6020.gimbal_motor_mode == GIMBAL_MOTOR_RAW)
@@ -653,6 +726,7 @@ static void gimbal_mode_change_control_transit(gimbal_control_t* gimbal_mode_cha
 
         PID_Set_Integral_Error(&gimbal_control.gimbal_second_yaw_GM6020.PID_Angle,0.0f);
         PID_Set_Integral_Error(&gimbal_control.gimbal_second_yaw_GM6020.PID_Omega,0.0f);
+        g_yaw_integral = 0.0f;
     }
     else if (gimbal_mode_change->gimbal_second_yaw_GM6020.last_gimbal_motor_mode != GIMBAL_MOTOR_GYRO &&
         gimbal_mode_change->gimbal_second_yaw_GM6020.gimbal_motor_mode == GIMBAL_MOTOR_GYRO)
@@ -662,6 +736,7 @@ static void gimbal_mode_change_control_transit(gimbal_control_t* gimbal_mode_cha
 
         PID_Set_Integral_Error(&gimbal_control.gimbal_second_yaw_GM6020.PID_Angle,0.0f);
         PID_Set_Integral_Error(&gimbal_control.gimbal_second_yaw_GM6020.PID_Omega,0.0f);
+        g_yaw_integral = 0.0f;
     }
     else if (gimbal_mode_change->gimbal_second_yaw_GM6020.last_gimbal_motor_mode != GIMBAL_MOTOR_ENCONDE &&
         gimbal_mode_change->gimbal_second_yaw_GM6020.gimbal_motor_mode == GIMBAL_MOTOR_ENCONDE)
@@ -672,7 +747,7 @@ static void gimbal_mode_change_control_transit(gimbal_control_t* gimbal_mode_cha
     gimbal_mode_change->gimbal_second_yaw_GM6020.last_gimbal_motor_mode = gimbal_mode_change->gimbal_second_yaw_GM6020.
         gimbal_motor_mode;
 
-    // pitchµç»ú×´Ì¬»úÇĞ»»±£´æÊı¾İ
+    // pitchç”µæœºçŠ¶æ€æœºåˆ‡æ¢ä¿å­˜æ•°æ®
     if (gimbal_mode_change->gimbal_pitch_j4310.last_gimbal_motor_mode != GIMBAL_MOTOR_INIT && gimbal_mode_change->
         gimbal_pitch_j4310.gimbal_motor_mode == GIMBAL_MOTOR_INIT)
     {
@@ -685,6 +760,7 @@ static void gimbal_mode_change_control_transit(gimbal_control_t* gimbal_mode_cha
     {
         Motor_DM_Normal_CAN_Send_Disable(&gimbal_mode_change->gimbal_pitch_j4310.dm_gimbal_motor);
         gimbal_mode_change->gimbal_pitch_j4310.dm_gimbal_motor.enable_flag = false;
+        pitch_lqr_integral = 0.0f;
     }
     else if (gimbal_mode_change->gimbal_pitch_j4310.last_gimbal_motor_mode != GIMBAL_MOTOR_GYRO && gimbal_mode_change->
         gimbal_pitch_j4310.gimbal_motor_mode == GIMBAL_MOTOR_GYRO)
@@ -692,6 +768,7 @@ static void gimbal_mode_change_control_transit(gimbal_control_t* gimbal_mode_cha
         Motor_DM_Normal_CAN_Send_Enable(&gimbal_mode_change->gimbal_pitch_j4310.dm_gimbal_motor);
         gimbal_mode_change->gimbal_pitch_j4310.dm_gimbal_motor.enable_flag = true;
         gimbal_mode_change->gimbal_pitch_j4310.absolute_angle_set = gimbal_mode_change->gimbal_INS_point->Pitch;
+        pitch_lqr_integral = 0.0f;
     }
     else if (gimbal_mode_change->gimbal_pitch_j4310.last_gimbal_motor_mode != GIMBAL_MOTOR_ENCONDE && gimbal_mode_change
         ->gimbal_pitch_j4310.gimbal_motor_mode == GIMBAL_MOTOR_ENCONDE)
@@ -712,21 +789,21 @@ static void gimbal_mode_change_control_transit(gimbal_control_t* gimbal_mode_cha
  * @retval         none
  */
 /**
- * @brief          ÉèÖÃÔÆÌ¨¿ØÖÆÉè¶¨Öµ£¬¿ØÖÆÖµÊÇÍ¨¹ıgimbal_behaviour_control_setº¯ÊıÉèÖÃµÄ
- * @param[out]     gimbal_set_control:"gimbal_control"±äÁ¿Ö¸Õë.
+ * @brief          è®¾ç½®äº‘å°æ§åˆ¶è®¾å®šå€¼ï¼Œæ§åˆ¶å€¼æ˜¯é€šè¿‡gimbal_behaviour_control_setå‡½æ•°è®¾ç½®çš„
+ * @param[out]     gimbal_set_control:"gimbal_control"å˜é‡æŒ‡é’ˆ.
  * @retval         none
  */
 fp32 add_yaw_angle = 0.0f;
 fp32 add_pitch_angle = 0.0f;
 
-/* RC.sw[2] ½×Ô¾²âÊÔ¿ª¹Ø£¬ÉùÃ÷ºÍÄ¬ÈÏÖµ¼û gimbal_task.h */
+/* RC.sw[2] é˜¶è·ƒæµ‹è¯•å¼€å…³ï¼Œå£°æ˜å’Œé»˜è®¤å€¼è§ gimbal_task.h */
 bool pitch_step_test_enable = PITCH_STEP_TEST_DEFAULT;
 
 static void gimbal_set_control(gimbal_control_t* set_control)
 {
-    static uint8_t last_sw2 = 0;        /* ÉÏÒ»´ÎµÄ sw[2] µµÎ» */
-    static uint8_t sw2_init = 0;        /* ÊÇ·ñÒÑ¾­¶Áµ½¹ıÓĞĞ§µµÎ» */
-    static fp32 pitch_sweep_dir = 1.0f; /* pitch Íù·µ·½Ïò£º+1 ÈÃ Pitch Ôö´ó£¬-1 ·´Ö® */
+    static uint8_t last_sw2 = 0;        /* ä¸Šä¸€æ¬¡çš„ sw[2] æ¡£ä½ */
+    static uint8_t sw2_init = 0;        /* æ˜¯å¦å·²ç»è¯»åˆ°è¿‡æœ‰æ•ˆæ¡£ä½ */
+    static fp32 pitch_sweep_dir = 1.0f; /* pitch å¾€è¿”æ–¹å‘ï¼š+1 è®© Pitch å¢å¤§ï¼Œ-1 åä¹‹ */
     uint8_t sw2;
 
     if (set_control == NULL)
@@ -736,20 +813,20 @@ static void gimbal_set_control(gimbal_control_t* set_control)
 
     gimbal_behaviour_control_set(&add_yaw_angle, &add_pitch_angle, set_control);
 
-    /* RC.sw[2] Ã¿Ìø±äÒ»´Î´¥·¢Ò»´Î pitch ½×Ô¾£¨²½³¤¹Ì¶¨ ¦Ğ/6£©£º
-     *   pitch_step_test_enable Ê¹ÄÜÊ±£¬Pitch Ä¿±ê½Ç×ß ¦Ğ/6£¬µ½ÈíÏŞÎ»¾ÍÍ£×¡£¬
-     *   Í·ÕæµÄµ½Î»Ö®ºóÏÂÒ»´Î²¦¶¯²Å·´Ïò£»¹Ø±ÕÊ±ÈÔ¸ú×Ù sw[2] µµÎ»£¬
-     *   ÔÚÏß´ò¿ªÊ±²»»áÁ¢¿ÌÎó´¥·¢Ò»´Î¡£
-     * Ö»ÔÚÒ£¿ØÆ÷¿ØÖÆÄ£Ê½£¨GIMBAL_RC£¬auto_mod = 0£¬add ÊÇÔöÁ¿£©ÉúĞ§£¬±ÜÃâ¸ÉÈÅ×Ô¶¯/ÊÓ¾õÄ¿±ê¡£
-     * ×¢Òâ£º±¾¹¤³ÌÃ»ÓĞÕÕ°á Sentinel_gimbal_26 °Ñ sw[1]/sw[2] ´ÓĞĞÎªÄ£Ê½Ñ¡ÔñÀï½âñîµÄ×ö·¨£¬
-     *       gimbal_behaviour µÄÄ£Ê½ÅĞ¶Ï±£³ÖÔ­Ñù¡£ºÃÔÚÕâÀï sw[3] ÖĞÎ» + sw[1] ÏÂÊ±£¬
-     *       sw[2] ÔÚÉÏ»òÔÚÏÂ¶¼ÈÔÅĞÎª GIMBAL_RC£¬ËùÒÔ²¦ sw[2] ²»»á°ÑÔÆÌ¨ÇĞ×ß¡£ */
+    /* RC.sw[2] æ¯è·³å˜ä¸€æ¬¡è§¦å‘ä¸€æ¬¡ pitch é˜¶è·ƒï¼ˆæ­¥é•¿å›ºå®š Ï€/6ï¼‰ï¼š
+     *   pitch_step_test_enable ä½¿èƒ½æ—¶ï¼ŒPitch ç›®æ ‡è§’èµ° Ï€/6ï¼Œåˆ°è½¯é™ä½å°±åœä½ï¼Œ
+     *   å¤´çœŸçš„åˆ°ä½ä¹‹åä¸‹ä¸€æ¬¡æ‹¨åŠ¨æ‰åå‘ï¼›å…³é—­æ—¶ä»è·Ÿè¸ª sw[2] æ¡£ä½ï¼Œ
+     *   åœ¨çº¿æ‰“å¼€æ—¶ä¸ä¼šç«‹åˆ»è¯¯è§¦å‘ä¸€æ¬¡ã€‚
+     * åªåœ¨é¥æ§å™¨æ§åˆ¶æ¨¡å¼ï¼ˆGIMBAL_RCï¼Œauto_mod = 0ï¼Œadd æ˜¯å¢é‡ï¼‰ç”Ÿæ•ˆï¼Œé¿å…å¹²æ‰°è‡ªåŠ¨/è§†è§‰ç›®æ ‡ã€‚
+     * æ³¨æ„ï¼šæœ¬å·¥ç¨‹æ²¡æœ‰ç…§æ¬ Sentinel_gimbal_26 æŠŠ sw[1]/sw[2] ä»è¡Œä¸ºæ¨¡å¼é€‰æ‹©é‡Œè§£è€¦çš„åšæ³•ï¼Œ
+     *       gimbal_behaviour çš„æ¨¡å¼åˆ¤æ–­ä¿æŒåŸæ ·ã€‚å¥½åœ¨è¿™é‡Œ sw[3] ä¸­ä½ + sw[1] ä¸‹æ—¶ï¼Œ
+     *       sw[2] åœ¨ä¸Šæˆ–åœ¨ä¸‹éƒ½ä»åˆ¤ä¸º GIMBAL_RCï¼Œæ‰€ä»¥æ‹¨ sw[2] ä¸ä¼šæŠŠäº‘å°åˆ‡èµ°ã€‚ */
     sw2 = set_control->gimbal_rc_ctrl->RC.sw[2];
     if (sw2 == RC_SW_UP || sw2 == RC_SW_MID || sw2 == RC_SW_DOWN)
     {
         if (sw2_init == 0)
         {
-            /* µÚÒ»´Î¶Áµ½ÓĞĞ§µµÎ»Ö»¼ÇÂ¼£¬²»´¥·¢ */
+            /* ç¬¬ä¸€æ¬¡è¯»åˆ°æœ‰æ•ˆæ¡£ä½åªè®°å½•ï¼Œä¸è§¦å‘ */
             last_sw2 = sw2;
             sw2_init = 1;
         }
@@ -757,9 +834,9 @@ static void gimbal_set_control(gimbal_control_t* set_control)
         {
             if (pitch_step_test_enable && get_behaviour() == GIMBAL_RC)
             {
-                /* ±¾ÅÄ gimbal_absolute_angle_limit »áËã³öµÄÄ¿±ê = absolute_angle_set + add_pitch_angle */
+                /* æœ¬æ‹ gimbal_absolute_angle_limit ä¼šç®—å‡ºçš„ç›®æ ‡ = absolute_angle_set + add_pitch_angle */
                 fp32 pitch_now_set = set_control->gimbal_pitch_j4310.absolute_angle_set + add_pitch_angle;
-                /* ÈíÏŞÎ»ÓàÁ¿°´±¾³µ×ÔÉíĞĞ³Ì (max_absolute_angle - min_absolute_angle) µÄ±ÈÀıËã */
+                /* è½¯é™ä½ä½™é‡æŒ‰æœ¬è½¦è‡ªèº«è¡Œç¨‹ (max_absolute_angle - min_absolute_angle) çš„æ¯”ä¾‹ç®— */
                 fp32 pitch_travel = set_control->gimbal_pitch_j4310.max_absolute_angle -
                                     set_control->gimbal_pitch_j4310.min_absolute_angle;
                 fp32 pitch_margin = PITCH_SWEEP_MARGIN_RATIO * pitch_travel;
@@ -769,9 +846,9 @@ static void gimbal_set_control(gimbal_control_t* set_control)
 
                 if (pitch_upper > pitch_lower)
                 {
-                    /* »»ÏòÖ»¿´"Í·ÊÇ·ñÕæµÄµ½ÁËÈíÏŞÎ»"£º
-                     * Ò»²½ ¦Ğ/6 Ô¼ 30¡ã£¬¶ø±¾³µ×ÜĞĞ³ÌÖ»ÓĞ 0.80 rad£¨Ô¼ 46¡ã£©£¬
-                     * Èç¹û°´"Ä¿±ê½Ç"»»Ïò£¬Ä¿±ê»áÏÈÒ»²½¶¥µ½ÏŞÎ»¡¢Í·»¹ÔÚÖĞ¼äÊ±¾ÍµôÍ·¡£ */
+                    /* æ¢å‘åªçœ‹"å¤´æ˜¯å¦çœŸçš„åˆ°äº†è½¯é™ä½"ï¼š
+                     * ä¸€æ­¥ Ï€/6 çº¦ 30Â°ï¼Œè€Œæœ¬è½¦æ€»è¡Œç¨‹åªæœ‰ 0.80 radï¼ˆçº¦ 46Â°ï¼‰ï¼Œ
+                     * å¦‚æœæŒ‰"ç›®æ ‡è§’"æ¢å‘ï¼Œç›®æ ‡ä¼šå…ˆä¸€æ­¥é¡¶åˆ°é™ä½ã€å¤´è¿˜åœ¨ä¸­é—´æ—¶å°±æ‰å¤´ã€‚ */
                     fp32 pitch_actual = set_control->gimbal_INS_point->Pitch;
 
                     if (pitch_actual >= pitch_upper - PITCH_SWEEP_ARRIVE_TOL)
@@ -785,7 +862,7 @@ static void gimbal_set_control(gimbal_control_t* set_control)
 
                     pitch_next = pitch_now_set + pitch_sweep_dir * PI / 6.0f;
 
-                    /* µ½ÈíÏŞÎ»¾ÍÍ£×¡£¬²»ÔÚÕâÀï·´Ïò£»·´ÏòµÈÍ·µ½Î»ºóÓÉÉÏÃæµÄÅĞ¶Ï¾ö¶¨ */
+                    /* åˆ°è½¯é™ä½å°±åœä½ï¼Œä¸åœ¨è¿™é‡Œåå‘ï¼›åå‘ç­‰å¤´åˆ°ä½åç”±ä¸Šé¢çš„åˆ¤æ–­å†³å®š */
                     if (pitch_next > pitch_upper)
                     {
                         pitch_next = pitch_upper;
@@ -802,37 +879,51 @@ static void gimbal_set_control(gimbal_control_t* set_control)
         }
     }
 
-    // yawµç»úÄ£Ê½¿ØÖÆ
+    // yawç”µæœºæ¨¡å¼æ§åˆ¶
     if (set_control->gimbal_second_yaw_GM6020.gimbal_motor_mode == GIMBAL_MOTOR_RAW)
     {
-        // rawÄ£Ê½ÏÂ£¬Ö±½Ó·¢ËÍ¿ØÖÆÖµ
+        // rawæ¨¡å¼ä¸‹ï¼Œç›´æ¥å‘é€æ§åˆ¶å€¼
         set_control->gimbal_second_yaw_GM6020.raw_cmd_current = add_yaw_angle;
     }
     else if (set_control->gimbal_second_yaw_GM6020.gimbal_motor_mode == GIMBAL_MOTOR_GYRO)
     {
-        // gyroÄ£Ê½ÏÂ£¬ÍÓÂİÒÇ½Ç¶È¿ØÖÆ
+        // gyroæ¨¡å¼ä¸‹ï¼Œé™€èºä»ªè§’åº¦æ§åˆ¶
+#if GIMBAL_YAW_PRBS_ISID_ENABLE
+        if (!prbs_isid_active(&g_yaw_id))
+        {
+            gimbal_absolute_angle_limit(&set_control->gimbal_second_yaw_GM6020, add_yaw_angle);
+        }
+#else
         gimbal_absolute_angle_limit(&set_control->gimbal_second_yaw_GM6020, add_yaw_angle);
+#endif
     }
     else if (set_control->gimbal_second_yaw_GM6020.gimbal_motor_mode == GIMBAL_MOTOR_ENCONDE)
     {
-        // encondeÄ£Ê½ÏÂ£¬µç»ú±àÂë½Ç¶È¿ØÖÆ
+        // encondeæ¨¡å¼ä¸‹ï¼Œç”µæœºç¼–ç è§’åº¦æ§åˆ¶
         gimbal_relative_angle_limit(&set_control->gimbal_second_yaw_GM6020, add_yaw_angle);
     }
 
-    // pitchµç»úÄ£Ê½¿ØÖÆ
+    // pitchç”µæœºæ¨¡å¼æ§åˆ¶
     if (set_control->gimbal_pitch_j4310.gimbal_motor_mode == GIMBAL_MOTOR_RAW)
     {
-        // rawÄ£Ê½ÏÂ£¬Ö±½Ó·¢ËÍ¿ØÖÆÖµ
+        // rawæ¨¡å¼ä¸‹ï¼Œç›´æ¥å‘é€æ§åˆ¶å€¼
         set_control->gimbal_pitch_j4310.raw_cmd_current = add_pitch_angle;
     }
     else if (set_control->gimbal_pitch_j4310.gimbal_motor_mode == GIMBAL_MOTOR_GYRO)
     {
-        // gyroÄ£Ê½ÏÂ£¬ÍÓÂİÒÇ½Ç¶È¿ØÖÆ
+        // gyroæ¨¡å¼ä¸‹ï¼Œé™€èºä»ªè§’åº¦æ§åˆ¶
+#if GIMBAL_PITCH_PRBS_ISID_ENABLE
+        if (!prbs_isid_active(&g_pitch_id))
+        {
+            gimbal_absolute_angle_limit(&set_control->gimbal_pitch_j4310, add_pitch_angle);
+        }
+#else
         gimbal_absolute_angle_limit(&set_control->gimbal_pitch_j4310, add_pitch_angle);
+#endif
     }
     // else if (set_control->gimbal_pitch_motor.gimbal_motor_mode == GIMBAL_MOTOR_ENCONDE)
     // {
-    //     // encondeÄ£Ê½ÏÂ£¬µç»ú±àÂë½Ç¶È¿ØÖÆ
+    //     // encondeæ¨¡å¼ä¸‹ï¼Œç”µæœºç¼–ç è§’åº¦æ§åˆ¶
     //     gimbal_relative_angle_limit(&set_control->gimbal_pitch_motor, add_pitch_angle);
     // }
 }
@@ -843,8 +934,8 @@ static void gimbal_set_control(gimbal_control_t* set_control)
  * @retval         none
  */
 /**
- * @brief          ÔÆÌ¨¿ØÖÆÄ£Ê½:GIMBAL_MOTOR_GYRO£¬Ê¹ÓÃÍÓÂİÒÇ¼ÆËãµÄÅ·À­½Ç½øĞĞ¿ØÖÆ
- * @param[out]     gimbal_motor:yawµç»ú»òÕßpitchµç»ú
+ * @brief          äº‘å°æ§åˆ¶æ¨¡å¼:GIMBAL_MOTOR_GYROï¼Œä½¿ç”¨é™€èºä»ªè®¡ç®—çš„æ¬§æ‹‰è§’è¿›è¡Œæ§åˆ¶
+ * @param[out]     gimbal_motor:yawç”µæœºæˆ–è€…pitchç”µæœº
  * @retval         none
  */
 static void gimbal_absolute_angle_limit(gimbal_motor_t* gimbal_motor, fp32 add)
@@ -946,17 +1037,17 @@ static void gimbal_absolute_angle_limit(gimbal_motor_t* gimbal_motor, fp32 add)
             }
         }
 
-        // // µ±Ç°Îó²î½Ç¶È
+        // // å½“å‰è¯¯å·®è§’åº¦
         // static fp32 error_angle = 0;
         // static fp32 angle_set = 0;
         // error_angle = rad_format(gimbal_motor->absolute_angle_set - gimbal_motor->absolute_angle);
-        // // ÔÆÌ¨Ïà¶Ô½Ç¶È+ Îó²î½Ç¶È + ĞÂÔö½Ç¶È Èç¹û´óÓÚ ×î´ó»úĞµ½Ç¶È
+        // // äº‘å°ç›¸å¯¹è§’åº¦+ è¯¯å·®è§’åº¦ + æ–°å¢è§’åº¦ å¦‚æœå¤§äº æœ€å¤§æœºæ¢°è§’åº¦
         // if (gimbal_motor->relative_angle + error_angle + add > gimbal_motor->max_relative_angle)
         // {
-        //     // Èç¹ûÊÇÍù×î´ó»úĞµ½Ç¶È¿ØÖÆ·½Ïò
+        //     // å¦‚æœæ˜¯å¾€æœ€å¤§æœºæ¢°è§’åº¦æ§åˆ¶æ–¹å‘
         //     if (add < 0.0f)
         //     {
-        //         // ¼ÆËã³öÒ»¸ö×î´óµÄÌí¼Ó½Ç¶È£¬
+        //         // è®¡ç®—å‡ºä¸€ä¸ªæœ€å¤§çš„æ·»åŠ è§’åº¦ï¼Œ
         //         add = gimbal_motor->max_relative_angle - gimbal_motor->relative_angle - error_angle;
         //     }
         // }
@@ -978,8 +1069,8 @@ static void gimbal_absolute_angle_limit(gimbal_motor_t* gimbal_motor, fp32 add)
  * @retval         none
  */
 /**
- * @brief          ÔÆÌ¨¿ØÖÆÄ£Ê½:GIMBAL_MOTOR_ENCONDE£¬Ê¹ÓÃ±àÂëÏà¶Ô½Ç½øĞĞ¿ØÖÆ
- * @param[out]     gimbal_motor:yawµç»ú»òÕßpitchµç»ú
+ * @brief          äº‘å°æ§åˆ¶æ¨¡å¼:GIMBAL_MOTOR_ENCONDEï¼Œä½¿ç”¨ç¼–ç ç›¸å¯¹è§’è¿›è¡Œæ§åˆ¶
+ * @param[out]     gimbal_motor:yawç”µæœºæˆ–è€…pitchç”µæœº
  * @retval         none
  */
 static void gimbal_relative_angle_limit(gimbal_motor_t* gimbal_motor, fp32 add)
@@ -994,7 +1085,7 @@ static void gimbal_relative_angle_limit(gimbal_motor_t* gimbal_motor, fp32 add)
     if (gimbal_motor == &gimbal_control.gimbal_second_yaw_GM6020)
     {
         gimbal_motor->relative_angle_set = 0;
-        // ÔÆÌ¨yawÖáÏà¶Ô½Ç¶ÈÏŞÖÆ
+        // äº‘å°yawè½´ç›¸å¯¹è§’åº¦é™åˆ¶
         // if (gimbal_motor->relative_angle_set < 0)
         // {
         //     gimbal_motor->relative_angle_set = 2 * PI + gimbal_motor->relative_angle_set;
@@ -1007,7 +1098,7 @@ static void gimbal_relative_angle_limit(gimbal_motor_t* gimbal_motor, fp32 add)
     }
     else if (gimbal_motor == &gimbal_control.gimbal_pitch_j4310)
     {
-        // ÔÆÌ¨pitchÖáÏà¶Ô½Ç¶ÈÏŞÖÆ£¬·ÀÖ¹pitchÖá×ª¶¯¹ı¶È
+        // äº‘å°pitchè½´ç›¸å¯¹è§’åº¦é™åˆ¶ï¼Œé˜²æ­¢pitchè½´è½¬åŠ¨è¿‡åº¦
         // if (gimbal_motor->relative_angle_set >= motor_ecd_to_angle_change(
         //     GIMBAL_PITCH_MAX_ENCODE, gimbal_motor->offset_ecd))
         // {
@@ -1024,8 +1115,8 @@ static void gimbal_relative_angle_limit(gimbal_motor_t* gimbal_motor, fp32 add)
 }
 
 /**
- * @brief          ¿ØÖÆÑ­»·£¬¸ù¾İ¿ØÖÆÉè¶¨Öµ£¬¼ÆËãµç»úµçÁ÷Öµ£¬½øĞĞ¿ØÖÆ
- * @param[out]     gimbal_control_loop:"gimbal_control"±äÁ¿Ö¸Õë.
+ * @brief          æ§åˆ¶å¾ªç¯ï¼Œæ ¹æ®æ§åˆ¶è®¾å®šå€¼ï¼Œè®¡ç®—ç”µæœºç”µæµå€¼ï¼Œè¿›è¡Œæ§åˆ¶
+ * @param[out]     gimbal_control_loop:"gimbal_control"å˜é‡æŒ‡é’ˆ.
  * @retval         none
  */
 static void gimbal_control_loop(gimbal_control_t* control_loop)
@@ -1071,19 +1162,25 @@ static void gimbal_control_loop(gimbal_control_t* control_loop)
 }
 
 /**
- * @brief          ÔÆÌ¨¿ØÖÆÄ£Ê½:GIMBAL_MOTOR_INIT
- * @param[out]     gimbal_motor:yawµç»ú»òÕßpitchµç»ú
+ * @brief          äº‘å°æ§åˆ¶æ¨¡å¼:GIMBAL_MOTOR_INIT
+ * @param[out]     gimbal_motor:yawç”µæœºæˆ–è€…pitchç”µæœº
  * @retval         none
  */
 static void gimbal_motor_init_angle_control(gimbal_motor_t* gimbal_motor)
 {
     if (gimbal_motor == &gimbal_control.gimbal_second_yaw_GM6020)
     {
+#if GIMBAL_YAW_PRBS_ISID_ENABLE
+        prbs_isid_abort(&g_yaw_id);
+#endif
         Motor_GM6020_Output(&gimbal_motor->GM6020);
         // Motor_DM_1_To_4_TIM_1ms_Calculate_PeriodElapsedCallback(&gimbal_motor->dm_gimbal_1_To_4motor);
     }
     else if (gimbal_motor == &gimbal_control.gimbal_pitch_j4310)
     {
+#if GIMBAL_PITCH_PRBS_ISID_ENABLE
+        prbs_isid_abort(&g_pitch_id);
+#endif
         gimbal_control.gimbal_pitch_j4310.dm_gimbal_motor.Control_Torque = 0.0f;
         // Motor_DM_Normal_TIM_Send_PeriodElapsedCallback(&gimbal_motor->dm_gimbal_motor);
     }
@@ -1091,8 +1188,8 @@ static void gimbal_motor_init_angle_control(gimbal_motor_t* gimbal_motor)
 
 
 /**
- * @brief          ÔÆÌ¨¿ØÖÆÄ£Ê½:GIMBAL_MOTOR_GYRO£¬Ê¹ÓÃÍÓÂİÒÇ¼ÆËãµÄÅ·À­½Ç½øĞĞ¿ØÖÆ
- * @param[out]     gimbal_motor:yawµç»ú»òÕßpitchµç»ú
+ * @brief          äº‘å°æ§åˆ¶æ¨¡å¼:GIMBAL_MOTOR_GYROï¼Œä½¿ç”¨é™€èºä»ªè®¡ç®—çš„æ¬§æ‹‰è§’è¿›è¡Œæ§åˆ¶
+ * @param[out]     gimbal_motor:yawç”µæœºæˆ–è€…pitchç”µæœº
  * @retval         none
  */
 
@@ -1105,23 +1202,56 @@ static void gimbal_motor_absolute_angle_control(gimbal_motor_t* gimbal_motor)
     if (gimbal_motor == &gimbal_control.gimbal_second_yaw_GM6020)
      {
         fp32 yaw_err;
-         fp32 i_cmd;
-        fp32 k1,k2;
-        k1 = 53.112f;
-        k2 = 2.124f;
+        fp32 i_cmd;
+        fp32 dt_s = (gimbal_motor->dt > 0.0f && gimbal_motor->dt < 0.01f) ? gimbal_motor->dt : 0.001f;
+        fp32 y_i_lim = (g_yaw_i_max > 0.0f && g_yaw_i_max <= 1.5f) ? g_yaw_i_max : 0.3f;
 
-         yaw_err = Math_Modulus_Normalization(
-             gimbal_motor->absolute_angle_set - gimbal_control.gimbal_INS_point->Yaw, 2.0f * PI);
+        yaw_err = Math_Modulus_Normalization(
+            gimbal_motor->absolute_angle_set - gimbal_control.gimbal_INS_point->Yaw, 2.0f * PI);
 
+        if (g_yaw_ki > 0.0f)
+        {
+            fp32 tmp_i = g_yaw_integral + g_yaw_ki * yaw_err * dt_s;
+            Math_Constrain(&tmp_i, -y_i_lim, y_i_lim);
+            g_yaw_integral = tmp_i;
+        }
+        else
+        {
+            g_yaw_integral = 0.0f;
+        }
 
-         i_cmd = k1 * yaw_err
-               + k2 * (gimbal_motor->GM6020.Feedforward_Omega
-                               - gimbal_control.gimbal_INS_point->Gyro[2]);
+        i_cmd = g_yaw_k1 * yaw_err
+              + g_yaw_k2 * (g_yaw_ff_scale * gimbal_motor->GM6020.Feedforward_Omega
+                              - gimbal_control.gimbal_INS_point->Gyro[2])
+              + g_yaw_integral;
 
-        i_cmd -= gimbal_motor->disturbance_prediction * gimbal_motor->I / YAW_KT;
-         Math_Constrain(&i_cmd, -YAW_LQR_I_MAX, YAW_LQR_I_MAX);
+#if GIMBAL_YAW_PRBS_ISID_ENABLE
+        if (g_yaw_id.enable == 0U && !prbs_isid_active(&g_yaw_id))
+        {
+            i_cmd -= gimbal_motor->disturbance_prediction * gimbal_motor->I / YAW_KT;
+        }
+        Math_Constrain(&i_cmd, -YAW_LQR_I_MAX, YAW_LQR_I_MAX);
 
-         gimbal_motor->GM6020.Out = i_cmd * GM6020_Current_To_Out;  /* A -> CAN Ö¸Áî */
+        {
+            fp32 tau_lqr = i_cmd * YAW_KT;
+            fp32 yaw_deg = gimbal_control.gimbal_INS_point->Yaw * GIMBAL_RAD_TO_DEG_F;
+            fp32 yaw_enc_deg = gimbal_motor->GM6020.Rx_Data.Now_Angle * GIMBAL_RAD_TO_DEG_F;
+            fp32 tau_cmd = prbs_isid_apply(&g_yaw_id, tau_lqr, yaw_deg, 0.0f);
+            fp32 i_final = tau_cmd / YAW_KT;
+            Math_Constrain(&i_final, -YAW_LQR_I_MAX, YAW_LQR_I_MAX);
+            int16_t raw_cmd = (int16_t)(i_final * GM6020_Current_To_Out);
+            fp32 actual_torque_nm = (fp32)raw_cmd / GM6020_Current_To_Out * YAW_KT;
+
+            gimbal_motor->GM6020.Out = (fp32)raw_cmd;
+            prbs_isid_update(&g_yaw_id, actual_torque_nm,
+                             gimbal_control.gimbal_INS_point->Gyro[2],
+                             yaw_enc_deg, gimbal_motor->dt);
+        }
+#else
+        /* ä¿ç•™ LQR å½¢å¼ï¼Œä¸åŠ  LESO è¡¥å¿ */
+        Math_Constrain(&i_cmd, -YAW_LQR_I_MAX, YAW_LQR_I_MAX);
+        gimbal_motor->GM6020.Out = i_cmd * GM6020_Current_To_Out;  /* A -> CAN æŒ‡ä»¤ */
+#endif
          Motor_GM6020_Output(&gimbal_motor->GM6020);
         // gimbal_motor->GM6020.Target_Angle = gimbal_motor->absolute_angle_set;
         // Motor_GM6020_TIM_Calculate_PeriodElapsedCallback(&gimbal_motor->GM6020);
@@ -1147,14 +1277,30 @@ static void gimbal_motor_absolute_angle_control(gimbal_motor_t* gimbal_motor)
          //  gimbal_motor->dm_gimbal_motor.Control_Torque -= (0.4323f * arm_cos_f32(INS.Pitch) + 0.03448f * INS.Gyro[1]);
          // gimbal_motor->dm_gimbal_motor.Control_Torque -= gimbal_motor->disturbance_prediction * gimbal_motor->I;
 
-        cSMC_ErrorUpdatePositionWithFeedforward(&pitch_smc,
-                                                       gimbal_motor->absolute_angle_set,
-                                                       gimbal_control.gimbal_INS_point->Pitch,
-                                                       -gimbal_control.gimbal_INS_point->Gyro[1],
-                                                       gimbal_control.gimbal_vision_point->gimbal_pitch_vel);
+        {
+            fp32 pitch_rad = gimbal_control.gimbal_INS_point->Pitch;
+            fp32 pitch_gyro = -gimbal_control.gimbal_INS_point->Gyro[1];
+            fp32 pitch_err = gimbal_motor->absolute_angle_set - pitch_rad;
+            fp32 pitch_gyro_err = g_pitch_ff_scale * gimbal_motor->dm_gimbal_motor.Feedforward_Omega - pitch_gyro;
+            fp32 gravity_nm = g_pitch_g_cos * arm_cos_f32(pitch_rad);
+            fp32 dt_s = (gimbal_motor->dt > 0.0f && gimbal_motor->dt < 0.01f) ? gimbal_motor->dt : 0.001f;
+            fp32 p_i_lim = (g_pitch_i_max > 0.0f && g_pitch_i_max <= 1.5f) ? g_pitch_i_max : 0.5f;
+            fp32 p_u_lim = (g_pitch_u_max > 0.0f && g_pitch_u_max <= 5.0f) ? g_pitch_u_max : 3.0f;
 
-        /* SMC Êä³ö£¨N¡¤m£¬u>0 Ê¹ Pitch Ôö´ó£©Ö±½ÓĞ´ 4310 µÄÁ¦¾ØÖ¸Áî */
-        gimbal_motor->dm_gimbal_motor.Control_Torque = cSMC_SmcCalculate(&pitch_smc) + 0.05f*gimbal_control.gimbal_vision_point->gimbal_pitch_acc;
+            /* ç§¯åˆ†é¡¹ï¼ˆç»„æˆ PID å½¢å¼çš„ LQRï¼Œå¸¦æŠ—é¥±å’Œé™å¹…ï¼‰ */
+            pitch_lqr_integral += g_pitch_ki * pitch_err * dt_s;
+            Math_Constrain(&pitch_lqr_integral, -p_i_lim, p_i_lim);
+
+            /* ä¿ç•™ LQR å½¢å¼ (k1*e + k2*e_dot) + I + å¸¦è§’åº¦é‡åŠ›è¡¥å¿ï¼Œä¸åŠ  LESO */
+            fp32 tau_cmd = g_pitch_k1 * pitch_err
+                         + g_pitch_k2 * pitch_gyro_err
+                         + pitch_lqr_integral
+                         + gravity_nm
+                         + g_pitch_acc_ff * gimbal_control.gimbal_vision_point->gimbal_pitch_acc;
+            Math_Constrain(&tau_cmd, -p_u_lim, p_u_lim);
+
+            gimbal_motor->dm_gimbal_motor.Control_Torque = tau_cmd;
+        }
     }
 }
 
@@ -1169,8 +1315,8 @@ static void gimbal_output_to_motor(gimbal_control_t *gimbal)
 }
 
 /**
- * @brief          ÔÆÌ¨¿ØÖÆÄ£Ê½:GIMBAL_MOTOR_ENCONDE£¬Ê¹ÓÃ±àÂëÏà¶Ô½Ç½øĞĞ¿ØÖÆ
- * @param[out]     gimbal_motor:yawµç»ú»òÕßpitchµç»ú
+ * @brief          äº‘å°æ§åˆ¶æ¨¡å¼:GIMBAL_MOTOR_ENCONDEï¼Œä½¿ç”¨ç¼–ç ç›¸å¯¹è§’è¿›è¡Œæ§åˆ¶
+ * @param[out]     gimbal_motor:yawç”µæœºæˆ–è€…pitchç”µæœº
  * @retval         none
  */
 static void gimbal_motor_relative_angle_control(gimbal_motor_t* gimbal_motor)
@@ -1179,7 +1325,13 @@ static void gimbal_motor_relative_angle_control(gimbal_motor_t* gimbal_motor)
     {
         return;
     }
-    //¼ÆËãÔÆÌ¨µç»ú¿ØÖÆµçÁ÷
+#if GIMBAL_YAW_PRBS_ISID_ENABLE
+    if (gimbal_motor == &gimbal_control.gimbal_second_yaw_GM6020)
+    {
+        prbs_isid_abort(&g_yaw_id);
+    }
+#endif
+    //è®¡ç®—äº‘å°ç”µæœºæ§åˆ¶ç”µæµ
     gimbal_motor->PID_Relative_Angle.Target = gimbal_motor->relative_angle_set;
     gimbal_motor->PID_Relative_Angle.Now = gimbal_motor->relative_angle;
     PID_TIM_Adjust_PeriodElapsedCallback(&gimbal_motor->PID_Relative_Angle);
@@ -1193,8 +1345,8 @@ static void gimbal_motor_relative_angle_control(gimbal_motor_t* gimbal_motor)
 }
 
 /**
- * @brief          ÔÆÌ¨¿ØÖÆÄ£Ê½:GIMBAL_MOTOR_RAW£¬µçÁ÷ÖµÖ±½Ó·¢ËÍµ½CAN×ÜÏß.
- * @param[out]     gimbal_motor:yawµç»ú»òÕßpitchµç»ú
+ * @brief          äº‘å°æ§åˆ¶æ¨¡å¼:GIMBAL_MOTOR_RAWï¼Œç”µæµå€¼ç›´æ¥å‘é€åˆ°CANæ€»çº¿.
+ * @param[out]     gimbal_motor:yawç”µæœºæˆ–è€…pitchç”µæœº
  * @retval         none
  */
 static void gimbal_motor_raw_angle_control(gimbal_motor_t* gimbal_motor)
@@ -1207,69 +1359,75 @@ static void gimbal_motor_raw_angle_control(gimbal_motor_t* gimbal_motor)
     gimbal_motor->dm_gimbal_1_To_4motor.Out = 0.0f;
     if (gimbal_motor == &gimbal_control.gimbal_second_yaw_GM6020)
     {
+#if GIMBAL_YAW_PRBS_ISID_ENABLE
+        prbs_isid_abort(&g_yaw_id);
+#endif
         Motor_GM6020_Output(&gimbal_motor->GM6020);
     }
     else if (gimbal_motor == &gimbal_control.gimbal_pitch_j4310)
     {
+#if GIMBAL_PITCH_PRBS_ISID_ENABLE
+        prbs_isid_abort(&g_pitch_id);
+#endif
         gimbal_motor->dm_gimbal_motor.Control_Torque = 0.0f;
     }
 }
 
 
 /**
- * @brief ÔÆÌ¨¶ş½×ÏßĞÔ¿ØÖÆÆ÷³õÊ¼»¯
+ * @brief äº‘å°äºŒé˜¶çº¿æ€§æ§åˆ¶å™¨åˆå§‹åŒ–
  *
- * @param controller ÔÆÌ¨¶ş½×ÏßĞÔ¿ØÖÆÆ÷½á¹¹Ìå
- * @param k_feed_forward Ç°À¡ÏµÊı
- * @param k_angle_error ½Ç¶ÈÎó²îÏµÊı
- * @param k_angle_speed ½ÇËÙ¶ÈÏµÊı
- * @param max_out ×î´óÊä³öÖµ
- * @param min_out ×îĞ¡Êä³öÖµ
+ * @param controller äº‘å°äºŒé˜¶çº¿æ€§æ§åˆ¶å™¨ç»“æ„ä½“
+ * @param k_feed_forward å‰é¦ˆç³»æ•°
+ * @param k_angle_error è§’åº¦è¯¯å·®ç³»æ•°
+ * @param k_angle_speed è§’é€Ÿåº¦ç³»æ•°
+ * @param max_out æœ€å¤§è¾“å‡ºå€¼
+ * @param min_out æœ€å°è¾“å‡ºå€¼
  */
 static void gimbal_motor_second_order_linear_controller_init(gimbal_motor_second_order_linear_controller_t* controller,
                                                              fp32 k_feed_forward, fp32 k_angle_error,
                                                              fp32 k_angle_speed, fp32 max_out, fp32 min_out)
 {
-    // Ç°À¡ÏîÏµÊı
+    // å‰é¦ˆé¡¹ç³»æ•°
     controller->k_feed_forward = k_feed_forward;
-    // ·´À¡¾ØÕóÏµÊı
+    // åé¦ˆçŸ©é˜µç³»æ•°
     controller->k_angle_error = k_angle_error;
     controller->k_angle_speed = k_angle_speed;
-    // ÉèÖÃ×î´óÊä³öÖµ
+    // è®¾ç½®æœ€å¤§è¾“å‡ºå€¼
     controller->max_out = max_out;
-    // ÉèÖÃ×îĞ¡Êä³öÖµ
+    // è®¾ç½®æœ€å°è¾“å‡ºå€¼
     controller->min_out = min_out;
 }
 
 /**
- * @brief ÔÆÌ¨¶ş½×ÏßĞÔ¿ØÖÆÆ÷¼ÆËã
+ * @brief äº‘å°äºŒé˜¶çº¿æ€§æ§åˆ¶å™¨è®¡ç®—
  *
- * @param controller ÔÆÌ¨¶ş½×ÏßĞÔ¿ØÖÆÆ÷½á¹¹Ìå
- * @param set_angle ½Ç¶ÈÉèÖÃÖµ
- * @param cur_angle µ±Ç°½Ç¶È
- * @param cur_angle_speed µ±Ç°½ÇËÙ¶È
- * @param cur_current µ±Ç°µçÁ÷
- * @return ·µ»ØÏµÍ³ÊäÈë
+ * @param controller äº‘å°äºŒé˜¶çº¿æ€§æ§åˆ¶å™¨ç»“æ„ä½“
+ * @param set_angle è§’åº¦è®¾ç½®å€¼
+ * @param cur_angle å½“å‰è§’åº¦
+ * @param cur_angle_speed å½“å‰è§’é€Ÿåº¦
+ * @param cur_current å½“å‰ç”µæµ
+ * @return è¿”å›ç³»ç»Ÿè¾“å…¥
  */
 static fp32 gimbal_motor_second_order_linear_controller_calc(gimbal_motor_second_order_linear_controller_t* controller,
                                                              fp32 set_angle, fp32 cur_angle, fp32 cur_angle_speed,
                                                              fp32 cur_current)
 {
-    // ¸³Öµ
+    // èµ‹å€¼
     controller->cur_angle = cur_angle;
     controller->set_angle = set_angle;
     controller->cur_angle_speed = cur_angle_speed;
-    // ½«µ±Ç°µçÁ÷Öµ³ËÒÔÒ»¸öĞ¡ÓÚ1µÄÏµÊıµ±×÷×èµ²ÏµÍ³¹ÌÓĞÈÅ¶¯µÄÇ°À¡Ïî
+    // å°†å½“å‰ç”µæµå€¼ä¹˜ä»¥ä¸€ä¸ªå°äº1çš„ç³»æ•°å½“ä½œé˜»æŒ¡ç³»ç»Ÿå›ºæœ‰æ‰°åŠ¨çš„å‰é¦ˆé¡¹
     controller->feed_forward = controller->k_feed_forward * cur_current;
-    // ¼ÆËãÎó²î = Éè¶¨½Ç¶È - µ±Ç°½Ç¶È
+    // è®¡ç®—è¯¯å·® = è®¾å®šè§’åº¦ - å½“å‰è§’åº¦
     controller->angle_error = controller->set_angle - controller->cur_angle;
-    // ½«Îó²îÖµÏŞÖÆ -PI ~ PI Ö®¼ä
+    // å°†è¯¯å·®å€¼é™åˆ¶ -PI ~ PI ä¹‹é—´
     controller->angle_error = rad_format(controller->angle_error);
-    // ¼ÆËãÊä³öÖµ = Ç°À¡Öµ + ½Ç¶ÈÎó²îÖµ * ÏµÊı + ½ÇËÙ¶È * ÏµÊı
+    // è®¡ç®—è¾“å‡ºå€¼ = å‰é¦ˆå€¼ + è§’åº¦è¯¯å·®å€¼ * ç³»æ•° + è§’é€Ÿåº¦ * ç³»æ•°
     controller->output = controller->feed_forward + controller->angle_error * controller->k_angle_error + (-controller->
         cur_angle_speed * controller->k_angle_speed);
 
-    //ÏŞÖÆÊä³öÖµ£¬·ÀÖ¹³öÏÖµç»ú±ÀÀ£µÄÇé¿ö
+    //é™åˆ¶è¾“å‡ºå€¼ï¼Œé˜²æ­¢å‡ºç°ç”µæœºå´©æºƒçš„æƒ…å†µ
     if (controller->output >= controller->max_out)
     {
         controller->output = controller->max_out;
@@ -1282,16 +1440,16 @@ static fp32 gimbal_motor_second_order_linear_controller_calc(gimbal_motor_second
     return controller->output;
 }
 
-//»ñÈ¡³¡µØÕı·½Ïò
+//è·å–åœºåœ°æ­£æ–¹å‘
 fp32 get_yaw_positive_direction(void)
 {
     return gimbal_control.yaw_positive_direction;
 }
 
-// Æ½»¬¹ı¶Éº¯Êı
+// å¹³æ»‘è¿‡æ¸¡å‡½æ•°
 void smooth_transition(float* current_value, float target_value, float smoothing_factor)
 {
-    // Æ½»¬Òò×ÓÓ¦¸ÃÔÚ0ºÍ1Ö®¼ä£¬Ô½½Ó½ü1£¬¹ı¶ÉÔ½¿ì
+    // å¹³æ»‘å› å­åº”è¯¥åœ¨0å’Œ1ä¹‹é—´ï¼Œè¶Šæ¥è¿‘1ï¼Œè¿‡æ¸¡è¶Šå¿«
     *current_value += (target_value - *current_value) * smoothing_factor;
 }
 
@@ -1341,7 +1499,7 @@ void FSM_TIM_Calculate_PeriodElapsedCallback_Avoid(FSM_t* FSM)
 {
     FSM->Status[FSM->Now_Status].Count_Time++;
 
-    // ×Ô¼º½Ó×Å±àĞ´×´Ì¬×ªÒÆº¯Êı
+    // è‡ªå·±æ¥ç€ç¼–å†™çŠ¶æ€è½¬ç§»å‡½æ•°
     switch (FSM->Now_Status)
     {
         case Normal:
@@ -1394,7 +1552,7 @@ void FSM_TIM_Calculate_PeriodElapsedCallback_Avoid_Pitch(FSM_t* FSM)
 {
     FSM->Status[FSM->Now_Status].Count_Time++;
 
-    // ×Ô¼º½Ó×Å±àĞ´×´Ì¬×ªÒÆº¯Êı
+    // è‡ªå·±æ¥ç€ç¼–å†™çŠ¶æ€è½¬ç§»å‡½æ•°
     switch (FSM->Now_Status)
     {
         case Normal:

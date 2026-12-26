@@ -2,10 +2,10 @@
   ****************************(C) COPYRIGHT 2019 DJI****************************
   * @file       gimbal_task.c/h
   * @brief      
-  *             Íê³ÉÔÆÌ¨¿ØÖÆÈÎÎñ£¬ÓÉÓÚÔÆÌ¨Ê¹ÓÃÍÓÂİÒÇ½âËã³öµÄ½Ç¶È£¬Æä·¶Î§ÔÚ£¨-pi,pi£©
-  *             ¹Ê¶øÉèÖÃÄ¿±ê½Ç¶È¾ùÎª·¶Î§£¬´æÔÚĞí¶à¶Ô½Ç¶È¼ÆËãµÄº¯Êı¡£ÔÆÌ¨Ö÷Òª·ÖÎª2ÖÖ
-  *             ×´Ì¬£¬ÍÓÂİÒÇ¿ØÖÆ×´Ì¬ÊÇÀûÓÃ°åÔØÍÓÂİÒÇ½âËãµÄ×ËÌ¬½Ç½øĞĞ¿ØÖÆ£¬±àÂëÆ÷¿ØÖÆ
-  *             ×´Ì¬ÊÇÍ¨¹ıµç»ú·´À¡µÄ±àÂëÖµ¿ØÖÆµÄĞ£×¼£¬´ËÍâ»¹ÓĞĞ£×¼×´Ì¬£¬Í£Ö¹×´Ì¬µÈ¡£
+  *             å®Œæˆäº‘å°æ§åˆ¶ä»»åŠ¡ï¼Œç”±äºäº‘å°ä½¿ç”¨é™€èºä»ªè§£ç®—å‡ºçš„è§’åº¦ï¼Œå…¶èŒƒå›´åœ¨ï¼ˆ-pi,piï¼‰
+  *             æ•…è€Œè®¾ç½®ç›®æ ‡è§’åº¦å‡ä¸ºèŒƒå›´ï¼Œå­˜åœ¨è®¸å¤šå¯¹è§’åº¦è®¡ç®—çš„å‡½æ•°ã€‚äº‘å°ä¸»è¦åˆ†ä¸º2ç§
+  *             çŠ¶æ€ï¼Œé™€èºä»ªæ§åˆ¶çŠ¶æ€æ˜¯åˆ©ç”¨æ¿è½½é™€èºä»ªè§£ç®—çš„å§¿æ€è§’è¿›è¡Œæ§åˆ¶ï¼Œç¼–ç å™¨æ§åˆ¶
+  *             çŠ¶æ€æ˜¯é€šè¿‡ç”µæœºåé¦ˆçš„ç¼–ç å€¼æ§åˆ¶çš„æ ¡å‡†ï¼Œæ­¤å¤–è¿˜æœ‰æ ¡å‡†çŠ¶æ€ï¼Œåœæ­¢çŠ¶æ€ç­‰ã€‚
   * @note       
   * @history
   *  Version    Date            Author          Modification
@@ -25,10 +25,10 @@
 
 #include "struct_typedef.h"
 #include "CAN_receive.h"
-#include "PID_Control.h"
+#include "PID_control.h"
 #include "remote_control.h"
 #include "user_lib.h"
-#include "ins_task.h"
+#include "INS_task.h"
 #include "motor_dm.h"
 #include "motor_dji.h"
 #include "vision_task.h"
@@ -38,21 +38,21 @@
 #include "fsm.h"
 #include "smc.h"
 
-/* ================= Pitch ³¬ÂİĞı»¬Ä££¨SUPERTWISTING£©²ÎÊı =================
- * Óë infantry_gimbal_27 ±£³ÖÒ»ÖÂ£¨Í¬Ò»Ì× J/c/K/k1/k2/u_max£©¡£
- * Çø±ğ£ºinfantry µÄ pitch ÊÇ GM6020 µçÁ÷»·£¬SMC Êä³öÁ¦¾Øºó»¹Òª /Kt ×ªµçÁ÷£»
- *       ±¾³µ pitch ÊÇ DM J4310£¬MIT Ä£Ê½Ö±½ÓÊä³öÁ¦¾Ø£¨Control_Torque£¬µ¥Î» N¡¤m£©£¬
- *       ËùÒÔ u_max ¾ÍÊÇÁ¦¾ØÏŞ·ù£¨4310 ³õÊ¼»¯Ê± Torque_Max=10 N¡¤m£¬ÕâÀïÕÕ infantry È¡ 2.3£©¡£
- *   J       µÈĞ§×ª¶¯¹ßÁ¿£¨ÒÑ°Ñ Kt ²¢Èë£©
- *   c       ÏßĞÔ»¬Ä£ÃæÏµÊı£¬s = c*e + e_dot
- *   K       ÏßĞÔÇ÷½üÔöÒæ
- *   k1      ³¬ÂİĞıµÚÒ»ÔöÒæ£¨|s|^(1/2) Ïî£©
- *   k2      ³¬ÂİĞıµÚ¶şÔöÒæ£¨»ı·ÖÏî£¬v_dot = -k2*G(s)£©
- *   u_max   Êä³öÁ¦¾ØÏŞ·ù£¬N¡¤m
- *   pos_eps Î»ÖÃÎó²îËÀÇø£¬0 = Ò»Ö±»ı·Ö
- *   a       sigmoid ÇĞ»»º¯ÊıĞ±ÂÊ£¬s µÄµ¥Î»ÊÇ rad/s+987
- * ¸Ä²ÎÊıÖ»¸ÄÕâÀï£»gimbal_init() ÓÃÕâĞ©ºê³õÊ¼»¯ pitch_smc¡£ */
-#define PITCH_SMC_J                 0.009f
+/* ================= Pitch è¶…èºæ—‹æ»‘æ¨¡ï¼ˆSUPERTWISTINGï¼‰å‚æ•° =================
+ * ä¸ infantry_gimbal_27 ä¿æŒä¸€è‡´ï¼ˆåŒä¸€å¥— J/c/K/k1/k2/u_maxï¼‰ã€‚
+ * åŒºåˆ«ï¼šinfantry çš„ pitch æ˜¯ GM6020 ç”µæµç¯ï¼ŒSMC è¾“å‡ºåŠ›çŸ©åè¿˜è¦ /Kt è½¬ç”µæµï¼›
+ *       æœ¬è½¦ pitch æ˜¯ DM J4310ï¼ŒMIT æ¨¡å¼ç›´æ¥è¾“å‡ºåŠ›çŸ©ï¼ˆControl_Torqueï¼Œå•ä½ NÂ·mï¼‰ï¼Œ
+ *       æ‰€ä»¥ u_max å°±æ˜¯åŠ›çŸ©é™å¹…ï¼ˆ4310 åˆå§‹åŒ–æ—¶ Torque_Max=10 NÂ·mï¼Œè¿™é‡Œç…§ infantry å– 2.3ï¼‰ã€‚
+ *   J       ç­‰æ•ˆè½¬åŠ¨æƒ¯é‡ï¼ˆå·²æŠŠ Kt å¹¶å…¥ï¼‰
+ *   c       çº¿æ€§æ»‘æ¨¡é¢ç³»æ•°ï¼Œs = c*e + e_dot
+ *   K       çº¿æ€§è¶‹è¿‘å¢ç›Š
+ *   k1      è¶…èºæ—‹ç¬¬ä¸€å¢ç›Šï¼ˆ|s|^(1/2) é¡¹ï¼‰
+ *   k2      è¶…èºæ—‹ç¬¬äºŒå¢ç›Šï¼ˆç§¯åˆ†é¡¹ï¼Œv_dot = -k2*G(s)ï¼‰
+ *   u_max   è¾“å‡ºåŠ›çŸ©é™å¹…ï¼ŒNÂ·m
+ *   pos_eps ä½ç½®è¯¯å·®æ­»åŒºï¼Œ0 = ä¸€ç›´ç§¯åˆ†
+ *   a       sigmoid åˆ‡æ¢å‡½æ•°æ–œç‡ï¼Œs çš„å•ä½æ˜¯ rad/s+987
+ * æ”¹å‚æ•°åªæ”¹è¿™é‡Œï¼›gimbal_init() ç”¨è¿™äº›å®åˆå§‹åŒ– pitch_smcã€‚ */
+#define PITCH_SMC_J                 0.00828f   /* å®æµ‹ Pitch è½¬åŠ¨æƒ¯é‡ (g_pitch_id.j_kg_m2, åŸ 0.009f) */
 #define PITCH_SMC_C                 22.0f
 #define PITCH_SMC_K                 90.0f
 #define PITCH_SMC_K1                10.0f
@@ -61,23 +61,23 @@
 #define PITCH_SMC_POS_EPS           0.0f
 #define PITCH_SMC_SIGMOID_A         40.0f
 
-/* RC.sw[2] ´¥·¢ pitch Íù¸´½×Ô¾Ê±£¬ÀëÉÏÏÂÓ²ÏŞÎ»±£ÁôµÄÈíÏŞÎ»ÓàÁ¿¡£
- * ÏŞÎ»¼û gimbal_init()£ºmax_absolute_angle = 0.35f¡¢min_absolute_angle = -0.45f£¬
- * ĞĞ³Ì = 0.35 - (-0.45) = 0.80 rad£¬ÓàÁ¿ = 5% * 0.80 = 0.04 rad ¡Ö 2.3¡ã£¬
- * ÈíÏŞÎ» = [-0.41, +0.31]£¬Ó²ÏŞÎ»ÈÔÊÇ gimbal_init() ÀïµÄ [-0.45, +0.35]¡£
- * ĞĞ³Ì¸ÄÁËÓàÁ¿»á×Ô¶¯°´±ÈÀı¸ú×Å±ä¡£ */
+/* RC.sw[2] è§¦å‘ pitch å¾€å¤é˜¶è·ƒæ—¶ï¼Œç¦»ä¸Šä¸‹ç¡¬é™ä½ä¿ç•™çš„è½¯é™ä½ä½™é‡ã€‚
+ * é™ä½è§ gimbal_init()ï¼šmax_absolute_angle = 0.35fã€min_absolute_angle = -0.45fï¼Œ
+ * è¡Œç¨‹ = 0.35 - (-0.45) = 0.80 radï¼Œä½™é‡ = 5% * 0.80 = 0.04 rad â‰ˆ 2.3Â°ï¼Œ
+ * è½¯é™ä½ = [-0.41, +0.31]ï¼Œç¡¬é™ä½ä»æ˜¯ gimbal_init() é‡Œçš„ [-0.45, +0.35]ã€‚
+ * è¡Œç¨‹æ”¹äº†ä½™é‡ä¼šè‡ªåŠ¨æŒ‰æ¯”ä¾‹è·Ÿç€å˜ã€‚ */
 #define PITCH_SWEEP_MARGIN_RATIO    (0.05f)
 
-/* Íù·µ»»ÏòÅĞ¾İ£ºÊµ¼Ê Pitch ½øµ½ÈíÏŞÎ» ¡À¸ÃÈİ²îÒÔÄÚ£¬²ÅÈÏÎª"Í·µ½Î»"£¬ÏÂÒ»´Î²¦¶¯²Å»»Ïò£¨rad£©¡£
- * ²»ÄÜ°´Ä¿±ê½Ç»»Ïò£ºÄ¿±êÒ»²½ ¦Ğ/6 »áÏÈ¶¥µ½ÏŞÎ»£¬¶øÍ·»¹ÔÚÖĞ¼ä£¬¾Í»á"ÔÚÖĞ¼äµôÍ·"¡£ */
+/* å¾€è¿”æ¢å‘åˆ¤æ®ï¼šå®é™… Pitch è¿›åˆ°è½¯é™ä½ Â±è¯¥å®¹å·®ä»¥å†…ï¼Œæ‰è®¤ä¸º"å¤´åˆ°ä½"ï¼Œä¸‹ä¸€æ¬¡æ‹¨åŠ¨æ‰æ¢å‘ï¼ˆradï¼‰ã€‚
+ * ä¸èƒ½æŒ‰ç›®æ ‡è§’æ¢å‘ï¼šç›®æ ‡ä¸€æ­¥ Ï€/6 ä¼šå…ˆé¡¶åˆ°é™ä½ï¼Œè€Œå¤´è¿˜åœ¨ä¸­é—´ï¼Œå°±ä¼š"åœ¨ä¸­é—´æ‰å¤´"ã€‚ */
 #define PITCH_SWEEP_ARRIVE_TOL      (0.05f)
 
-/* RC.sw[2] pitch ½×Ô¾²âÊÔ¿ª¹Ø£ºÃ¿Ìø±äÒ»´Î£¬pitch Ä¿±ê½ÇÔÚÈíÏŞÎ»ÄÚÍù·µ×ß ¦Ğ/6¡£
- * ¸ÄÄ¬ÈÏÖµ¸ÄÕâÀï£»µ÷ÊÔÊ±Ò²¿ÉÒÔÔÚÏßĞŞ¸Ä±äÁ¿±¾Éí¡£ */
+/* RC.sw[2] pitch é˜¶è·ƒæµ‹è¯•å¼€å…³ï¼šæ¯è·³å˜ä¸€æ¬¡ï¼Œpitch ç›®æ ‡è§’åœ¨è½¯é™ä½å†…å¾€è¿”èµ° Ï€/6ã€‚
+ * æ”¹é»˜è®¤å€¼æ”¹è¿™é‡Œï¼›è°ƒè¯•æ—¶ä¹Ÿå¯ä»¥åœ¨çº¿ä¿®æ”¹å˜é‡æœ¬èº«ã€‚ */
 #define PITCH_STEP_TEST_DEFAULT     false
 
 //pitch speed close-loop PID params, max out and max iout
-//pitch ËÙ¶È»· PID²ÎÊıÒÔ¼° PID×î´óÊä³ö£¬»ı·ÖÊä³ö
+//pitch é€Ÿåº¦ç¯ PIDå‚æ•°ä»¥åŠ PIDæœ€å¤§è¾“å‡ºï¼Œç§¯åˆ†è¾“å‡º
 #define PITCH_SPEED_PID_KP         2000.0f
 #define PITCH_SPEED_PID_KI         1.0f
 #define PITCH_SPEED_PID_KD         10.0f
@@ -85,7 +85,7 @@
 #define PITCH_SPEED_PID_MAX_IOUT   10000.0f
 
 //yaw speed close-loop PID params, max out and max iout
-//yaw ËÙ¶È»· PID²ÎÊıÒÔ¼° PID×î´óÊä³ö£¬»ı·ÖÊä³ö
+//yaw é€Ÿåº¦ç¯ PIDå‚æ•°ä»¥åŠ PIDæœ€å¤§è¾“å‡ºï¼Œç§¯åˆ†è¾“å‡º
 #define YAW_SPEED_PID_KP        3600.0f
 #define YAW_SPEED_PID_KI        20.0f
 #define YAW_SPEED_PID_KD        0.0f
@@ -93,7 +93,7 @@
 #define YAW_SPEED_PID_MAX_IOUT  5000.0f
 
 //pitch gyro angle close-loop PID params, max out and max iout
-//pitch ½Ç¶È»· ½Ç¶ÈÓÉÍÓÂİÒÇ½âËã PID²ÎÊıÒÔ¼° PID×î´óÊä³ö£¬»ı·ÖÊä³ö
+//pitch è§’åº¦ç¯ è§’åº¦ç”±é™€èºä»ªè§£ç®— PIDå‚æ•°ä»¥åŠ PIDæœ€å¤§è¾“å‡ºï¼Œç§¯åˆ†è¾“å‡º
 #define PITCH_GYRO_ABSOLUTE_PID_KP 15.0f
 #define PITCH_GYRO_ABSOLUTE_PID_KI 0.0f
 #define PITCH_GYRO_ABSOLUTE_PID_KD 0.0f
@@ -102,7 +102,7 @@
 #define PITCH_GYRO_ABSOLUTE_PID_MAX_IOUT 0.0f
 
 //yaw gyro angle close-loop PID params, max out and max iout
-//yaw ½Ç¶È»· ½Ç¶ÈÓÉÍÓÂİÒÇ½âËã PID²ÎÊıÒÔ¼° PID×î´óÊä³ö£¬»ı·ÖÊä³ö
+//yaw è§’åº¦ç¯ è§’åº¦ç”±é™€èºä»ªè§£ç®— PIDå‚æ•°ä»¥åŠ PIDæœ€å¤§è¾“å‡ºï¼Œç§¯åˆ†è¾“å‡º
 #define YAW_GYRO_ABSOLUTE_PID_KP        26.0f
 #define YAW_GYRO_ABSOLUTE_PID_KI        0.0f
 #define YAW_GYRO_ABSOLUTE_PID_KD        0.3f
@@ -110,7 +110,7 @@
 #define YAW_GYRO_ABSOLUTE_PID_MAX_IOUT  0.0f
 
 //pitch encode angle close-loop PID params, max out and max iout
-//pitch ½Ç¶È»· ½Ç¶ÈÓÉ±àÂëÆ÷ PID²ÎÊıÒÔ¼° PID×î´óÊä³ö£¬»ı·ÖÊä³ö
+//pitch è§’åº¦ç¯ è§’åº¦ç”±ç¼–ç å™¨ PIDå‚æ•°ä»¥åŠ PIDæœ€å¤§è¾“å‡ºï¼Œç§¯åˆ†è¾“å‡º
 #define PITCH_ENCODE_RELATIVE_PID_KP 80.0f
 #define PITCH_ENCODE_RELATIVE_PID_KI 1.00f
 #define PITCH_ENCODE_RELATIVE_PID_KD 5.0f
@@ -119,14 +119,14 @@
 #define PITCH_ENCODE_RELATIVE_PID_MAX_IOUT 0.0f
 
 //yaw encode angle close-loop PID params, max out and max iout
-//yaw ½Ç¶È»· ½Ç¶ÈÓÉ±àÂëÆ÷ PID²ÎÊıÒÔ¼° PID×î´óÊä³ö£¬»ı·ÖÊä³ö
+//yaw è§’åº¦ç¯ è§’åº¦ç”±ç¼–ç å™¨ PIDå‚æ•°ä»¥åŠ PIDæœ€å¤§è¾“å‡ºï¼Œç§¯åˆ†è¾“å‡º
 #define YAW_ENCODE_RELATIVE_PID_KP        8.0f
 #define YAW_ENCODE_RELATIVE_PID_KI        0.0f
 #define YAW_ENCODE_RELATIVE_PID_KD        0.0f
 #define YAW_ENCODE_RELATIVE_PID_MAX_OUT   10.0f
 #define YAW_ENCODE_RELATIVE_PID_MAX_IOUT  0.0f
 
-//yawÖá×ÔÃéÔöÁ¿PID
+//yawè½´è‡ªç„å¢é‡PID
 #define YAW_INCREMENT_ERROR_PID_KP                    0.6545f
 #define YAW_INCREMENT_ERROR_PID_KI                    0.02f
 #define YAW_INCREMENT_ERROR_PID_KD                      0.15f
@@ -138,7 +138,7 @@
 #define YAW_INCREMENT_ERROR_I_Variable_Speed_B        0.0f
 #define YAW_INCREMENT_ERROR_I_Separate_Threshold    0.0f
 
-//pitchÖá×ÔÃéÔöÁ¿PID
+//pitchè½´è‡ªç„å¢é‡PID
 #define PITCH_INCREMENT_ERROR_PID_KP                        0.80f
 #define PITCH_INCREMENT_ERROR_PID_KI                        0.01f
 #define PITCH_INCREMENT_ERROR_PID_KD                        0.0f
@@ -150,7 +150,7 @@
 #define PITCH_INCREMENT_ERROR_I_Variable_Speed_B          0.0f
 #define PITCH_INCREMENT_ERROR_I_Separate_Threshold        0.0f
 
-//yawÖá¾ø¶Ô½Ç¿ØÖÆPID
+//yawè½´ç»å¯¹è§’æ§åˆ¶PID
 #define YAW_ABSLOUTE_ANGLE_PID_KP                       0.001f
 #define YAW_ABSLOUTE_ANGLE_PID_KI                       0.01f
 #define YAW_ABSLOUTE_ANGLE_PID_KD                       0.0f
@@ -162,7 +162,7 @@
 #define YAW_ABSLOUTE_ANGLE_I_Variable_Speed_B           0.0f
 #define YAW_ABSLOUTE_ANGLE_I_Separate_Threshold         0.0f
 
-//pitchÖá¾ø¶Ô½Ç¶È¿ØÖÆPID
+//pitchè½´ç»å¯¹è§’åº¦æ§åˆ¶PID
 #define PITCH_ABSLOUTE_ANGLE_PID_KP                     0.0f//0.35f
 #define PITCH_ABSLOUTE_ANGLE_PID_KI                     0.0f//50.0f
 #define PITCH_ABSLOUTE_ANGLE_PID_KD                     0.0f//0.08f
@@ -174,7 +174,7 @@
 #define PITCH_ABSLOUTE_ANGLE_I_Variable_Speed_B         0.0f
 #define PITCH_ABSLOUTE_ANGLE_I_Separate_Threshold       0.0f
 
-//PitchÖáPID½Ç¶È»·PID
+//Pitchè½´PIDè§’åº¦ç¯PID
 #define Pitch_ANGLE_PID_KP                      19.0f//24.0f//17.0f//25.0f
 #define Pitch_ANGLE_PID_KI                      1.0f//1.2f
 #define Pitch_ANGLE_PID_KD                      0.0f
@@ -188,7 +188,7 @@
 // #define Pitch_ANGLE_I_Variable_Speed_B          0.0f
 #define Pitch_ANGLE_I_Separate_Threshold        0.0f
 
-//PitchÖáPID½ÇËÙ¶È»·PID
+//Pitchè½´PIDè§’é€Ÿåº¦ç¯PID
 #define Pitch_Speed_PID_KP                      1.1f//1.4f//1.0f//1.5f//1.0f
 #define Pitch_Speed_PID_KI                      0.0f
 #define Pitch_Speed_PID_KD                      0.0025f//0.003f//0.0025f
@@ -200,7 +200,7 @@
 #define Pitch_Speed_I_Variable_Speed_B          0.0f
 #define Pitch_Speed_I_Separate_Threshold        0.0f
 
-//yawGM6020µç»ú½Ç¶ÈPID
+//yawGM6020ç”µæœºè§’åº¦PID
 #define Motor_Steer_Angle_PID_KP 25.0f//25.0f
 #define Motor_Steer_Angle_PID_KI 0.8f
 #define Motor_Steer_Angle_PID_KD 0.0f
@@ -211,7 +211,7 @@
 #define Motor_Steer_Angle_I_Variable_Speed_A 0.0f
 #define Motor_Steer_Angle_I_Variable_Speed_B 0.0f
 #define Motor_Steer_Angle_I_Separate_Threshold 0.0f
-//yawGM6020µç»ú½ÇËÙ¶ÈPID
+//yawGM6020ç”µæœºè§’é€Ÿåº¦PID
 #define Motor_Steer_Omega_PID_KP 2.22f//0.08f
 #define Motor_Steer_Omega_PID_KI 1.0f//2.0f
 #define Motor_Steer_Omega_PID_KD 0.0f
@@ -223,7 +223,7 @@
 #define Motor_Steer_Omega_I_Variable_Speed_B 0.0f
 #define Motor_Steer_Omega_I_Separate_Threshold 0.0f
 
-//Ğ¡yawÖáPID½Ç¶È»·PID
+//å°yawè½´PIDè§’åº¦ç¯PID
 #define First_YAW_RELATIVE_ANGLE_PID_KP                      30.0f//22.0f//20
 #define First_YAW_RELATIVE_ANGLE_PID_KI                      0.2f
 #define First_YAW_RELATIVE_ANGLE_PID_KD                      0.00f
@@ -235,7 +235,7 @@
 #define First_YAW_RELATIVE_ANGLE_I_Variable_Speed_B          0.0001f
 #define First_YAW_RELATIVE_ANGLE_I_Separate_Threshold        0.0f
 
-//Ğ¡yawÖáPID½ÇËÙ¶È»·PID
+//å°yawè½´PIDè§’é€Ÿåº¦ç¯PID
 #define First_YAW_RELATIVE_Speed_PID_KP                      1.5f
 #define First_YAW_RELATIVE_Speed_PID_KI                      0.0f
 #define First_YAW_RELATIVE_Speed_PID_KD                      0.00f
@@ -247,7 +247,7 @@
 #define First_YAW_RELATIVE_Speed_I_Variable_Speed_B          0.1f
 #define First_YAW_RELATIVE_Speed_I_Separate_Threshold        0.0f
 
-//Ğ¡yawÖáPID½Ç¶È»·PID
+//å°yawè½´PIDè§’åº¦ç¯PID
 #define Second_YAW_ANGLE_PID_KP                      18.0f
 #define Second_YAW_ANGLE_PID_KI                      0.5f
 #define Second_YAW_ANGLE_PID_KD                      0.01f
@@ -259,7 +259,7 @@
 #define Second_YAW_ANGLE_I_Variable_Speed_B          0.0001f
 #define Second_YAW_ANGLE_I_Separate_Threshold        0.0f
 
-//Ğ¡yawÖáPID½ÇËÙ¶È»·PID
+//å°yawè½´PIDè§’é€Ÿåº¦ç¯PID
 #define Second_YAW_Speed_PID_KP                      1.2f
 #define Second_YAW_Speed_PID_KI                      0.03f
 #define Second_YAW_Speed_PID_KD                      0.0001f
@@ -272,22 +272,22 @@
 #define Second_YAW_Speed_I_Separate_Threshold        0.0f
 
 
-//ÈÎÎñ³õÊ¼»¯ ¿ÕÏĞÒ»¶ÎÊ±¼ä
+//ä»»åŠ¡åˆå§‹åŒ– ç©ºé—²ä¸€æ®µæ—¶é—´
 #define GIMBAL_TASK_INIT_TIME 400
-//yaw,pitch¿ØÖÆÍ¨µÀÒÔ¼°×´Ì¬¿ª¹ØÍ¨µÀ
+//yaw,pitchæ§åˆ¶é€šé“ä»¥åŠçŠ¶æ€å¼€å…³é€šé“
 #define YAW_CHANNEL   2
 #define PITCH_CHANNEL 3
 #define GIMBAL_MODE_CHANNEL 1
-//turn 180¡ã
-//µôÍ·180 °´¼ü
+//turn 180Â°
+//æ‰å¤´180 æŒ‰é”®
 #define TURN_KEYBOARD KEY_PRESSED_OFFSET_F
 //turn speed
-//µôÍ·ÔÆÌ¨ËÙ¶È
+//æ‰å¤´äº‘å°é€Ÿåº¦
 #define TURN_SPEED    0.04f
-//²âÊÔ°´¼üÉĞÎ´Ê¹ÓÃ
+//æµ‹è¯•æŒ‰é”®å°šæœªä½¿ç”¨
 #define TEST_KEYBOARD KEY_PRESSED_OFFSET_R
 //rocker value deadband
-//Ò£¿ØÆ÷ÊäÈëËÀÇø£¬ÒòÎªÒ£¿ØÆ÷´æÔÚ²îÒì£¬Ò¡¸ËÔÚÖĞ¼ä£¬ÆäÖµ²»Ò»¶¨ÎªÁã
+//é¥æ§å™¨è¾“å…¥æ­»åŒºï¼Œå› ä¸ºé¥æ§å™¨å­˜åœ¨å·®å¼‚ï¼Œæ‘‡æ†åœ¨ä¸­é—´ï¼Œå…¶å€¼ä¸ä¸€å®šä¸ºé›¶
 #define RC_DEADBAND   25 //15
 #define DR16_Rocker_Dead_Zone 0.1f
 
@@ -295,7 +295,7 @@
 #define YAW_RC_SEN    -0.000005f
 #define PITCH_RC_SEN  -0.000004f //0.0050.000005f
 
-// DR16Ò¡¸Ë¶ÔÔÆÌ¨yawÁéÃô¶ÈÏµÊı(0.002 * PI±íÊ¾yawËÙ¶È×î´óÊ±Îª1rpm)
+// DR16æ‘‡æ†å¯¹äº‘å°yawçµæ•åº¦ç³»æ•°(0.002 * PIè¡¨ç¤ºyawé€Ÿåº¦æœ€å¤§æ—¶ä¸º1rpm)
 #define DR16_Rocker_Yaw_Resolution (0.0005f * PI)
 #define DR16_Rocker_Pitch_Resolution (0.0010f * PI)
 
@@ -310,22 +310,22 @@
 #define PITCH_TURN  1
 #define YAW_TURN    0
 
-//µç»úÂëÅÌÖµ×î´óÒÔ¼°ÖĞÖµ
+//ç”µæœºç ç›˜å€¼æœ€å¤§ä»¥åŠä¸­å€¼
 #define HALF_ECD_RANGE  4096
 #define ECD_RANGE       8191
-//ÔÆÌ¨³õÊ¼»¯»ØÖĞÖµ£¬ÔÊĞíµÄÎó²î,²¢ÇÒÔÚÎó²î·¶Î§ÄÚÍ£Ö¹Ò»¶ÎÊ±¼äÒÔ¼°×î´óÊ±¼ä6sºó½â³ı³õÊ¼»¯×´Ì¬£¬
+//äº‘å°åˆå§‹åŒ–å›ä¸­å€¼ï¼Œå…è®¸çš„è¯¯å·®,å¹¶ä¸”åœ¨è¯¯å·®èŒƒå›´å†…åœæ­¢ä¸€æ®µæ—¶é—´ä»¥åŠæœ€å¤§æ—¶é—´6såè§£é™¤åˆå§‹åŒ–çŠ¶æ€ï¼Œ
 #define GIMBAL_INIT_ANGLE_ERROR     0.01f
 #define GIMBAL_INIT_STOP_TIME       100
 #define GIMBAL_INIT_TIME            1000
 #define GIMBAL_CALI_REDUNDANT_ANGLE 0.1f
-//ÔÆÌ¨³õÊ¼»¯»ØÖĞÖµµÄËÙ¶ÈÒÔ¼°¿ØÖÆµ½µÄ½Ç¶È
+//äº‘å°åˆå§‹åŒ–å›ä¸­å€¼çš„é€Ÿåº¦ä»¥åŠæ§åˆ¶åˆ°çš„è§’åº¦
 #define GIMBAL_INIT_PITCH_SPEED     0.003f
 #define GIMBAL_INIT_YAW_SPEED       0.005f
 
 #define INIT_YAW_SET    0.0f
 #define INIT_PITCH_SET  0.0f
 
-//ÔÆÌ¨Ğ£×¼ÖĞÖµµÄÊ±ºò£¬·¢ËÍÔ­Ê¼µçÁ÷Öµ£¬ÒÔ¼°¶Â×ªÊ±¼ä£¬Í¨¹ıÍÓÂİÒÇÅĞ¶Ï¶Â×ª
+//äº‘å°æ ¡å‡†ä¸­å€¼çš„æ—¶å€™ï¼Œå‘é€åŸå§‹ç”µæµå€¼ï¼Œä»¥åŠå µè½¬æ—¶é—´ï¼Œé€šè¿‡é™€èºä»ªåˆ¤æ–­å µè½¬
 #define GIMBAL_CALI_MOTOR_SET   8000
 #define GIMBAL_CALI_STEP_TIME   2000
 #define GIMBAL_CALI_GYRO_LIMIT  0.1f
@@ -338,83 +338,83 @@
 #define GIMBAL_CALI_START_STEP  GIMBAL_CALI_PITCH_MAX_STEP
 #define GIMBAL_CALI_END_STEP    5
 
-//ÅĞ¶ÏÒ£¿ØÆ÷ÎŞÊäÈëµÄÊ±¼äÒÔ¼°Ò£¿ØÆ÷ÎŞÊäÈëÅĞ¶Ï£¬ÉèÖÃÔÆÌ¨yaw»ØÖĞÖµÒÔ·ÀÍÓÂİÒÇÆ¯ÒÆ
+//åˆ¤æ–­é¥æ§å™¨æ— è¾“å…¥çš„æ—¶é—´ä»¥åŠé¥æ§å™¨æ— è¾“å…¥åˆ¤æ–­ï¼Œè®¾ç½®äº‘å°yawå›ä¸­å€¼ä»¥é˜²é™€èºä»ªæ¼‚ç§»
 #define GIMBAL_MOTIONLESS_RC_DEADLINE 10
 #define GIMBAL_MOTIONLESS_TIME_MAX    3000
 
-//µç»ú±àÂëÖµ×ª»¯³É½Ç¶ÈÖµ
+//ç”µæœºç¼–ç å€¼è½¬åŒ–æˆè§’åº¦å€¼
 #ifndef MOTOR_ECD_TO_RAD
 #define MOTOR_ECD_TO_RAD 0.000766990394f //      2*  PI  /8192
 #endif
 
-//µÍÍ¨ÂË²¨ÏµÊı
+//ä½é€šæ»¤æ³¢ç³»æ•°
 #define GIMBAL_YAW_AUTO_SCAN_NUM 133.3f
 #define GIMBAL_PITCH_AUTO_SCAN_NUM 133.3f
 
-//ÔÆÌ¨pitchÖá×î´óÖµÏà¶Ô½Ç¶È  0x004D
+//äº‘å°pitchè½´æœ€å¤§å€¼ç›¸å¯¹è§’åº¦  0x004D
 #define GIMBAL_PITCH_MAX_ENCODE  500//0x1860
-//ÔÆÌ¨pitchÖá×îĞ¡Ïà¶Ô½Ç
+//äº‘å°pitchè½´æœ€å°ç›¸å¯¹è§’
 #define GIMBAL_PITCH_MIN_ENCODE 1700
-//ÔÆÌ¨pitchÖáÖĞÖµ
+//äº‘å°pitchè½´ä¸­å€¼
 #define GIMBAL_PITCH_OFFSET_ENCODE 1200//0x1A09
-//ÔÆÌ¨yawÖáÖĞÖµ
+//äº‘å°yawè½´ä¸­å€¼
 #define GIMBAL_YAW_OFFSET_ENCODE 0x1C07
-//yawÖáºó²àÖĞÖµ
+//yawè½´åä¾§ä¸­å€¼
 #define GIMBAL_YAW_LAST_OFFSET_ENCODE (((GIMBAL_YAW_OFFSET_ENCODE + HALF_ECD_RANGE) > ECD_RANGE) ? (GIMBAL_YAW_OFFSET_ENCODE + HALF_ECD_RANGE - ECD_RANGE) : (GIMBAL_YAW_OFFSET_ENCODE + HALF_ECD_RANGE))
-//ÔÆÌ¨yawÖáÍÓÂİÒÇÎó²î
+//äº‘å°yawè½´é™€èºä»ªè¯¯å·®
 
 #define INS_YAW_ERROR 0
 
 
-//ÔÆÌ¨³õÊ¼»¯¼ÆÊı×î´óÖµ
+//äº‘å°åˆå§‹åŒ–è®¡æ•°æœ€å¤§å€¼
 #define INIT_STOP_COUNT  200
-//ÔÆÌ¨Ò¡°ÚyawÖáÒ¡°ÚÔË¶¯ÏŞ·ù,¸ÃÊı¾İÎªyawÖáÖĞÖµµ½Á½±ß¼«ÏŞµÄ½Ç¶È·¶Î§,¸Ã½ÇÎª¾ø¶Ô½Ç
+//äº‘å°æ‘‡æ‘†yawè½´æ‘‡æ‘†è¿åŠ¨é™å¹…,è¯¥æ•°æ®ä¸ºyawè½´ä¸­å€¼åˆ°ä¸¤è¾¹æé™çš„è§’åº¦èŒƒå›´,è¯¥è§’ä¸ºç»å¯¹è§’
 #define GIMBAL_YAW_SWING_RANGE (PI / 2)
-//ÔÆÌ¨pitchÖáÒ¡°ÚÔË¶¯ÏòÏÂ×î´ó±àÂëÖµ
+//äº‘å°pitchè½´æ‘‡æ‘†è¿åŠ¨å‘ä¸‹æœ€å¤§ç¼–ç å€¼
 #define GIMBAL_PITCH_SWING_DOWN_ECD GIMBAL_PITCH_MAX_ENCODE
-//ÔÆÌ¨pitchÖáÒ¡°ÚÔË¶¯ÏòÉÏ×î´ó±àÂëÖµ
+//äº‘å°pitchè½´æ‘‡æ‘†è¿åŠ¨å‘ä¸Šæœ€å¤§ç¼–ç å€¼
 #define GIMBAL_PITCH_SWING_UO_ECD GIMBAL_PITCH_MIN_ENCODE
-//ÔÆÌ¨yawÖáÔË¶¯²½³¤(µ¥Î»Îªrad)
+//äº‘å°yawè½´è¿åŠ¨æ­¥é•¿(å•ä½ä¸ºrad)
 #define GIMBAL_YAW_SWING_STE 0.01f;
-//ÔÆÌ¨pitchÖáÔË¶¯²½³¤(µ¥Î»Îªrad)
+//äº‘å°pitchè½´è¿åŠ¨æ­¥é•¿(å•ä½ä¸ºrad)
 #define GIMBAL_PITCH_SWING_STEP 0.01f
-//ÔÆÌ¨yawÖápitchÖáÉèÖÃ×î´óÊ±¼ä
+//äº‘å°yawè½´pitchè½´è®¾ç½®æœ€å¤§æ—¶é—´
 #define GIMBAL_SWING_STOP_COUNT 1000
 
-//yawÖáÉ¨Ãè·¶Î§£¬ÒÔÖĞĞÄÎª»ù´¡ °ë¸ö·¶Î§
+//yawè½´æ‰«æèŒƒå›´ï¼Œä»¥ä¸­å¿ƒä¸ºåŸºç¡€ åŠä¸ªèŒƒå›´
 #define YAW_SCAN_RANGE  0.68f
-//pitchÖáÉ¨Ãè·¶Î§£¬ÒÔÖĞĞÄÖµÎª»ù´¡
+//pitchè½´æ‰«æèŒƒå›´ï¼Œä»¥ä¸­å¿ƒå€¼ä¸ºåŸºç¡€
 #define PITCH_SCAN_RANGE 0.4f
 
-//pitchÖáÖĞĞÄ
+//pitchè½´ä¸­å¿ƒ
 #define PITCH_CENTER_VAL -0.05f
 
-//yawÖáÉ¨Ãè²½³¤ rad/S
+//yawè½´æ‰«ææ­¥é•¿ rad/S
 #define YAW_SCAN_SPEED 0.8f
-//pitchÖáÉ¨Ãè²½³¤ rad/s
+//pitchè½´æ‰«ææ­¥é•¿ rad/s
 #define PITCH_SCAN_SPEED 0.65f//0.85f//1.05f
-//yawÖáÉ¨ÃèËÙ¶È
+//yawè½´æ‰«æé€Ÿåº¦
 #define YAW_SCAN_SPD  2.0f
 
-//yawÖáÉ¨ÃèÖÜÆÚ
+//yawè½´æ‰«æå‘¨æœŸ
 #define YAW_SCAN_FREQUENCY (2 * YAW_SCAN_RANGE / YAW_SCAN_SPEED)
-//pitchÖáÉ¨ÃèÖÜÆÚ
+//pitchè½´æ‰«æå‘¨æœŸ
 #define PITCH_SCAN_FREQUENCY (2 * PITCH_SCAN_RANGE / PITCH_SCAN_SPEED)
 
 
-//ÏßĞÔ¿ØÖÆÆ÷Ç°À¡ÏµÊı
+//çº¿æ€§æ§åˆ¶å™¨å‰é¦ˆç³»æ•°
 #define YAW_FEED_FORWARD 0.9f
 #define PITCH_FEED_FORWARD 0.95f
 
-//½Ç¶ÈÎó²îÏîÏµÊı
+//è§’åº¦è¯¯å·®é¡¹ç³»æ•°
 #define K_YAW_ANGLE_ERROR 100000.0f//186000.0f
 #define K_PITCH_ANGLE_ERROR 402000.0f//182000.0f
 
 
-//ËÙ¶ÈÏîÏµÊı
+//é€Ÿåº¦é¡¹ç³»æ•°
 #define K_YAW_ANGLE_SPEED 5000.0f//24000.0f
 #define K_PITCH_ANGLE_SPEED 10000.0f//9600.0f
-//×î´ó×îĞ¡Êä³ö
+//æœ€å¤§æœ€å°è¾“å‡º
 #define YAW_MAX_OUT 32000.0f
 #define YAW_MIX_OUT -32000.0f
 #define PITCH_MAX_OUT 30000.0f
@@ -422,68 +422,68 @@
 
 typedef enum
 {
-    GIMBAL_MOTOR_RAW = 0, //µç»úÔ­Ê¼Öµ¿ØÖÆ
-    GIMBAL_MOTOR_GYRO,    //µç»úÍÓÂİÒÇ½Ç¶È¿ØÖÆ
-    GIMBAL_MOTOR_ENCONDE, //µç»ú±àÂëÖµ½Ç¶È¿ØÖÆ
+    GIMBAL_MOTOR_RAW = 0, //ç”µæœºåŸå§‹å€¼æ§åˆ¶
+    GIMBAL_MOTOR_GYRO,    //ç”µæœºé™€èºä»ªè§’åº¦æ§åˆ¶
+    GIMBAL_MOTOR_ENCONDE, //ç”µæœºç¼–ç å€¼è§’åº¦æ§åˆ¶
     GIMBAL_MOTOR_INIT,
 }gimbal_motor_mode_e;
 
-//ÉÚ±øÉ¨Ãè½á¹¹Ìå£¬ÓÃÓÚÔÚÉÏÎ»»úÎ´Ê¶±ğµ½Ä¿±êÊ±×Ô¶¯É¨Ãè×ö×¼±¸
+//å“¨å…µæ‰«æç»“æ„ä½“ï¼Œç”¨äºåœ¨ä¸Šä½æœºæœªè¯†åˆ«åˆ°ç›®æ ‡æ—¶è‡ªåŠ¨æ‰«æåšå‡†å¤‡
 typedef struct
 {
-    // É¨ÃèµÍÍ¨ÂË²¨½á¹¹Ìå
+    // æ‰«æä½é€šæ»¤æ³¢ç»“æ„ä½“
     first_order_filter_type_t pitch_auto_scan_first_order_filter;
     first_order_filter_type_t yaw_auto_scan_first_order_filter;
 
-    //yawÖáÖĞĞÄÖµ
+    //yawè½´ä¸­å¿ƒå€¼
     fp32 yaw_center_value;
-    //pitchÖáÖĞĞÄÖµ
+    //pitchè½´ä¸­å¿ƒå€¼
     fp32 pitch_center_value;
 
-    //yawÖáÔË¶¯·ù¶È
+    //yawè½´è¿åŠ¨å¹…åº¦
     fp32 yaw_range;
-    //pitchÖáÔË¶¯·ù¶È
+    //pitchè½´è¿åŠ¨å¹…åº¦
     fp32 pitch_range;
 
-    //µ±Ç°ÔËĞĞÊ±¼ä µ¥Î»s
+    //å½“å‰è¿è¡Œæ—¶é—´ å•ä½s
     fp32 scan_run_time;
-    //³õÊ¼¼ÆÊ±Ê±¼ä µ¥Î»s
+    //åˆå§‹è®¡æ—¶æ—¶é—´ å•ä½s
     fp32 scan_begin_time;
     fp32 scan_transit_time;
 
-    //yawÖáÉ¨ÃèÖÜÆÚ µ¥Î»s
+    //yawè½´æ‰«æå‘¨æœŸ å•ä½s
     fp32 scan_yaw_frequency;
-    //pitchÖáÉ¨ÃèÖÜÆÚ  µ¥Î»s
+    //pitchè½´æ‰«æå‘¨æœŸ  å•ä½s
     fp32 scan_pitch_frequency;
 
 }scan_t;
 
 
-//ÔÆÌ¨µç»ú¶ş½×ÏßĞÔ¿ØÖÆÆ÷
+//äº‘å°ç”µæœºäºŒé˜¶çº¿æ€§æ§åˆ¶å™¨
 typedef struct
 {
-    //Éè¶¨Öµ
+    //è®¾å®šå€¼
     fp32 set_angle;
-    //µ±Ç°½Ç¶È   Ò»½××´Ì¬
+    //å½“å‰è§’åº¦   ä¸€é˜¶çŠ¶æ€
     fp32 cur_angle;
-    //µ±Ç°½ÇËÙ¶È ¶ş½××´Ì¬
+    //å½“å‰è§’é€Ÿåº¦ äºŒé˜¶çŠ¶æ€
     fp32 cur_angle_speed;
-    //½Ç¶ÈÎó²îÏî Ò»½××´Ì¬Îó²î
+    //è§’åº¦è¯¯å·®é¡¹ ä¸€é˜¶çŠ¶æ€è¯¯å·®
     fp32 angle_error;
-    //Ç°À¡Ïî£¬ÓÃÓÚÏû³ıÏµÍ³¹ÌÓĞÈÅ¶¯
+    //å‰é¦ˆé¡¹ï¼Œç”¨äºæ¶ˆé™¤ç³»ç»Ÿå›ºæœ‰æ‰°åŠ¨
     fp32 feed_forward;
-    //Êä³öÖµ
+    //è¾“å‡ºå€¼
     fp32 output;
-    //×î´óÊä³öÖµ
+    //æœ€å¤§è¾“å‡ºå€¼
     fp32 max_out;
-    //×îĞ¡Êä³öÖµ
+    //æœ€å°è¾“å‡ºå€¼
     fp32 min_out;
 
-    //Ç°À¡ÏîÏµÊı
+    //å‰é¦ˆé¡¹ç³»æ•°
     fp32 k_feed_forward;
-    //Îó²îÏîÏµÊı
+    //è¯¯å·®é¡¹ç³»æ•°
     fp32 k_angle_error;
-    //¶ş½×½ÇËÙ¶ÈÏîÏµÊı
+    //äºŒé˜¶è§’é€Ÿåº¦é¡¹ç³»æ•°
     fp32 k_angle_speed;
 
 }gimbal_motor_second_order_linear_controller_t;
@@ -494,13 +494,13 @@ typedef struct
     Motor_DM_1_To_4 dm_gimbal_1_To_4motor;
     Motor_GM6020 GM6020;
 
-    //¶ş½×ÏßĞÔ¿ØÖÆÆ÷
+    //äºŒé˜¶çº¿æ€§æ§åˆ¶å™¨
     gimbal_motor_second_order_linear_controller_t gimbal_motor_second_order_linear_controller;
-    //PID¿ØÖÆÆ÷
+    //PIDæ§åˆ¶å™¨
     PID_control Absloute_Angle_PID;
     PID_control abs_PID;
 
-    //PID¿ØÖÆÆ÷
+    //PIDæ§åˆ¶å™¨
     PID_control PID_Angle;
     PID_control PID_Omega;
 
@@ -530,7 +530,7 @@ typedef struct
     int last_zero_ecd;
 
 
-    //ESO¹Û²âÆ÷
+    //ESOè§‚æµ‹å™¨
     fp32 theta_prediction;
     fp32 omega_prediction;
     fp32 disturbance_prediction;
@@ -542,35 +542,35 @@ typedef struct
     fp32 dt;
 }gimbal_motor_t;
 
-// ÉÚ±øÔÆÌ¨µç»úÔË¶¯ÃüÁî,¾­ÂË²¨´¦ÀíºóµÄÊıÖµ
+// å“¨å…µäº‘å°ç”µæœºè¿åŠ¨å‘½ä»¤,ç»æ»¤æ³¢å¤„ç†åçš„æ•°å€¼
 // typedef struct
 // {
-//     // ±¾´ÎÔÆÌ¨yawÖáÊıÖµ
+//     // æœ¬æ¬¡äº‘å°yawè½´æ•°å€¼
 //     fp32 gimbal_yaw;
-//     // ±¾´ÎÔÆÌ¨pitchÖáÊıÖµ
+//     // æœ¬æ¬¡äº‘å°pitchè½´æ•°å€¼
 //     fp32 gimbal_pitch;
-//     //ÔÆÌ¨Ä£Ê½
+//     //äº‘å°æ¨¡å¼
 //     //robot_mode_e robot_mode;
 // } gimbal_vision_control_t;
 
 typedef struct
 {
-    //Ô¶³ÌÒ£¿ØÆ÷Ö¸Õë
+    //è¿œç¨‹é¥æ§å™¨æŒ‡é’ˆ
     const RC_ctrl_t *gimbal_rc_ctrl;
 
-    //»ñÈ¡ÊÓ¾õÉÏÎ»»úÊı¾İ
+    //è·å–è§†è§‰ä¸Šä½æœºæ•°æ®
     const gimbal_vision_control_t *gimbal_vision_point;
     const uint8_t *vision_target_follow_state;
-    // VT13Ò£¿ØÆ÷Ö¸Õë
+    // VT13é¥æ§å™¨æŒ‡é’ˆ
     const VT13_RC_True_t *gimbal_vt13_ctrl;
 
-    //×Ô¶¯É¨Ãè½á¹¹Ìå
+    //è‡ªåŠ¨æ‰«æç»“æ„ä½“
     scan_t gimbal_auto_scan;
 
-    //IMU½á¹¹ÌåÖ¸Õë
+    //IMUç»“æ„ä½“æŒ‡é’ˆ
     const INS_t *gimbal_INS_point;
 
-    //³¡µØyawÖáÕı·½Ïò
+    //åœºåœ°yawè½´æ­£æ–¹å‘
     fp32 yaw_positive_direction;
 
     gimbal_motor_t gimbal_second_yaw_GM6020;
@@ -605,37 +605,37 @@ typedef enum
 
 
 /**
-  * @brief          ·µ»Øyaw µç»úÊı¾İÖ¸Õë
+  * @brief          è¿”å›yaw ç”µæœºæ•°æ®æŒ‡é’ˆ
   * @param[in]      none
-  * @retval         yawµç»úÖ¸Õë
+  * @retval         yawç”µæœºæŒ‡é’ˆ
   */
 extern const gimbal_motor_t *get_yaw_motor_point(void);
 
 /**
-  * @brief          ·µ»Øpitch µç»úÊı¾İÖ¸Õë
+  * @brief          è¿”å›pitch ç”µæœºæ•°æ®æŒ‡é’ˆ
   * @param[in]      none
   * @retval         pitch
   */
 extern const gimbal_motor_t *get_pitch_motor_point(void);
 
 /**
-  * @brief          ÔÆÌ¨ÈÎÎñ£¬¼ä¸ô GIMBAL_CONTROL_TIME 1ms
-  * @param[in]      pvParameters: ¿Õ
+  * @brief          äº‘å°ä»»åŠ¡ï¼Œé—´éš” GIMBAL_CONTROL_TIME 1ms
+  * @param[in]      pvParameters: ç©º
   * @retval         none
   */
 
-//»ñÈ¡³¡µØÕı·½Ïò
+//è·å–åœºåœ°æ­£æ–¹å‘
 fp32 get_yaw_positive_direction(void);
 
 void smooth_transition(float *current_value, float target_value, float smoothing_factor);
 
 static void gimbal_output_to_motor(gimbal_control_t *gimbal);
 
-//ÔÆÌ¨ÈÎÎñ½á¹¹Ìå
+//äº‘å°ä»»åŠ¡ç»“æ„ä½“
 extern gimbal_control_t gimbal_control;
 extern SMC_Pitch_t smc;
 
-/* RC.sw[2] pitch ½×Ô¾²âÊÔ¿ª¹Ø£¬¶¨ÒåÔÚ gimbal_task.c */
+/* RC.sw[2] pitch é˜¶è·ƒæµ‹è¯•å¼€å…³ï¼Œå®šä¹‰åœ¨ gimbal_task.c */
 extern bool pitch_step_test_enable;
 
 #endif

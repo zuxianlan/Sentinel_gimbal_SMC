@@ -16,6 +16,27 @@
 #include "gimbal_behaviour.h"
 #include "vision_task.h"
 #include "smc.h"
+#include "gimbal_task.h"
+
+#ifndef GIMBAL_YAW_PRBS_ISID_ENABLE
+#define GIMBAL_YAW_PRBS_ISID_ENABLE 0
+#endif
+
+#ifndef GIMBAL_PITCH_PRBS_ISID_ENABLE
+#define GIMBAL_PITCH_PRBS_ISID_ENABLE 0
+#endif
+
+#if GIMBAL_YAW_PRBS_ISID_ENABLE || GIMBAL_PITCH_PRBS_ISID_ENABLE
+#include "prbs_isid.h"
+#endif
+
+#if GIMBAL_YAW_PRBS_ISID_ENABLE
+extern PrbsIsid g_yaw_id;
+#endif
+
+#if GIMBAL_PITCH_PRBS_ISID_ENABLE
+extern PrbsIsid g_pitch_id;
+#endif
 
 //VOFA+���ͽṹ��
 SEND_Message send_message;
@@ -132,10 +153,58 @@ void UART_Send_feedback_update(SEND_Message *sendMessage)
     // sendMessage->v5 = gimbal_control.gimbal_pitch_j4310.dm_gimbal_motor.Feedforward_Omega;
     // sendMessage->v6 = gimbal_control.gimbal_vision_point->gimbal_pitch_acc;
     // sendMessage->v7 = gimbal_control.gimbal_pitch_j4310.dm_gimbal_motor.Feedforward_Torque;
-    send_message.v0 = fric_move.left_3508.motor.Target_Omega;
-    send_message.v1 = fric_move.left_3508.motor.Rx_Data.Now_Omega;
-    send_message.v2 = fric_move.left_3508.motor.Rx_Data.Now_Current;
-    send_message.v3 = fric_move.left_3508.motor.Target_Omega - fric_move.left_3508.motor.Rx_Data.Now_Omega;
+#if GIMBAL_PITCH_PRBS_ISID_ENABLE
+    send_message.v0 = gimbal_control.gimbal_pitch_j4310.absolute_angle_set;
+    send_message.v1 = gimbal_control.gimbal_INS_point->Pitch;
+    send_message.v2 = -gimbal_control.gimbal_INS_point->Gyro[1];
+    send_message.v3 = gimbal_control.gimbal_pitch_j4310.dm_gimbal_motor.Rx_Data.Now_Angle;
+    send_message.v4 = gimbal_control.gimbal_pitch_j4310.dm_gimbal_motor.Rx_Data.Now_Omega;
+    send_message.v5 = gimbal_control.gimbal_pitch_j4310.dm_gimbal_motor.Control_Torque;
+    send_message.v6 = gimbal_control.gimbal_pitch_j4310.dm_gimbal_motor.Rx_Data.Now_Torque;
+    send_message.v7 = g_pitch_id.prbs_nm;
+    send_message.v8 = (float)g_pitch_id.state;
+    send_message.v9 = (float)g_pitch_id.valid;
+    send_message.v10 = (float)g_pitch_id.fail_reason;
+    send_message.v11 = g_pitch_id.j_kg_m2;
+    send_message.v12 = g_pitch_id.b_nm_s_rad;
+    send_message.v13 = g_pitch_id.vaf_percent;
+    send_message.v14 = g_pitch_id.nonparam_coherence_mean;
+    send_message.v15 = g_pitch_id.frf_match_err_pct;
+#elif GIMBAL_YAW_PRBS_ISID_ENABLE
+    send_message.v0 = gimbal_control.gimbal_second_yaw_GM6020.absolute_angle_set;
+    send_message.v1 = gimbal_control.gimbal_INS_point->Yaw;
+    send_message.v2 = gimbal_control.gimbal_INS_point->Gyro[2];
+    send_message.v3 = gimbal_control.gimbal_second_yaw_GM6020.GM6020.Rx_Data.Now_Angle;
+    send_message.v4 = gimbal_control.gimbal_second_yaw_GM6020.GM6020.Rx_Data.Now_Omega;
+    send_message.v5 = gimbal_control.gimbal_second_yaw_GM6020.GM6020.Out;
+    send_message.v6 = gimbal_control.gimbal_second_yaw_GM6020.GM6020.Out / GM6020_Current_To_Out * 0.741f;
+    send_message.v7 = g_yaw_id.prbs_nm;
+    send_message.v8 = (float)g_yaw_id.state;
+    send_message.v9 = (float)g_yaw_id.valid;
+    send_message.v10 = (float)g_yaw_id.fail_reason;
+    send_message.v11 = g_yaw_id.j_kg_m2;
+    send_message.v12 = g_yaw_id.b_nm_s_rad;
+    send_message.v13 = g_yaw_id.vaf_percent;
+    send_message.v14 = g_yaw_id.nonparam_coherence_mean;
+    send_message.v15 = g_yaw_id.frf_match_err_pct;
+#else
+    send_message.v0 = gimbal_control.gimbal_pitch_j4310.absolute_angle_set;
+    send_message.v1 = gimbal_control.gimbal_INS_point->Pitch;
+    send_message.v2 = -gimbal_control.gimbal_INS_point->Gyro[1];
+    send_message.v3 = gimbal_control.gimbal_pitch_j4310.dm_gimbal_motor.Control_Torque;
+    send_message.v4 = gimbal_control.gimbal_pitch_j4310.dm_gimbal_motor.Rx_Data.Now_Torque;
+    send_message.v5 = gimbal_control.gimbal_second_yaw_GM6020.absolute_angle_set;
+    send_message.v6 = gimbal_control.gimbal_INS_point->Yaw;
+    send_message.v7 = gimbal_control.gimbal_INS_point->Gyro[2];
+    send_message.v8 = gimbal_control.gimbal_second_yaw_GM6020.GM6020.Out;
+    send_message.v9 = gimbal_control.gimbal_second_yaw_GM6020.absolute_angle_set - gimbal_control.gimbal_INS_point->Yaw;
+    send_message.v10 = gimbal_control.gimbal_pitch_j4310.absolute_angle_set - gimbal_control.gimbal_INS_point->Pitch;
+    send_message.v11 = 0.0f;
+    send_message.v12 = 0.0f;
+    send_message.v13 = 0.0f;
+    send_message.v14 = 0.0f;
+    send_message.v15 = 0.0f;
+#endif
 }
 
 

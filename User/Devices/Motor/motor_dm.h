@@ -1,7 +1,7 @@
 /**
  * @file motor_dm.h
  * @author CHR
- * @brief ´ïÃîCANµç»úÅäÖÃÓë²Ù×÷
+ * @brief è¾¾å¦™CANç”µæœºé…ç½®ä¸æ“ä½œ
  * @version 0.1
  * @date 2024-11-04
  *
@@ -16,12 +16,12 @@
 #include "Mathh.h"
 #include "arm_math.h"
 #include "fdcan.h"
-#include "PID_Control.h"
+#include "PID_control.h"
 #include "INS_task.h"
 #include "DM_imu.h"
 
 /**
- * @brief ´ïÃîµç»ú×´Ì¬
+ * @brief è¾¾å¦™ç”µæœºçŠ¶æ€
  *
  */
 typedef enum
@@ -31,7 +31,7 @@ typedef enum
 }Enum_Motor_DM_Status;
 
 /**
- * @brief ´ïÃîµç»úµÄIDÃ¶¾ÙÀàĞÍ, Ò»ÍÏËÄÄ£Ê½ÓÃ
+ * @brief è¾¾å¦™ç”µæœºçš„IDæšä¸¾ç±»å‹, ä¸€æ‹–å››æ¨¡å¼ç”¨
  *
  */
 typedef enum 
@@ -47,7 +47,7 @@ typedef enum
 }Enum_Motor_DM_Motor_ID_1_To_4;
 
 /**
- * @brief ´ïÃîµç»ú¿ØÖÆ×´Ì¬, ´«Í³Ä£Ê½ÓĞĞ§
+ * @brief è¾¾å¦™ç”µæœºæ§åˆ¶çŠ¶æ€, ä¼ ç»Ÿæ¨¡å¼æœ‰æ•ˆ
  *
  */
 typedef enum 
@@ -64,7 +64,7 @@ typedef enum
 }Enum_Motor_DM_Control_Status_Normal;
 
 /**
- * @brief ´ïÃîµç»ú¿ØÖÆ·½Ê½
+ * @brief è¾¾å¦™ç”µæœºæ§åˆ¶æ–¹å¼
  *
  */
 typedef enum  
@@ -81,7 +81,7 @@ typedef enum
 }Enum_Motor_DM_Control_Method;
 
 /**
- * @brief ´ïÃîµç»ú´«Í³Ä£Ê½Ô´Êı¾İ
+ * @brief è¾¾å¦™ç”µæœºä¼ ç»Ÿæ¨¡å¼æºæ•°æ®
  *
  */
 typedef struct 
@@ -97,22 +97,22 @@ typedef struct
 } __attribute__((packed)) Struct_Motor_DM_CAN_Rx_Data_Normal;
 											 
 /**
- * @brief ´ïÃîµç»úÒ»ÍÏËÄÄ£Ê½Ô´Êı¾İ
+ * @brief è¾¾å¦™ç”µæœºä¸€æ‹–å››æ¨¡å¼æºæ•°æ®
  *
  */
 typedef struct 
 {
     uint16_t Encoder_Reverse;
-    // ½ÇËÙ¶È100±¶
+    // è§’é€Ÿåº¦100å€
     int16_t Omega_Reverse;
-    // µçÁ÷Öµ, mA
+    // ç”µæµå€¼, mA
     int16_t Current_Reverse;
     uint8_t Rotor_Temperature;
     uint8_t MOS_Temperature;
 } __attribute__((packed)) Struct_Motor_DM_CAN_Rx_Data_1_To_4;
 
 /**
- * @brief ´ïÃîµç»ú³£¹æÔ´Êı¾İ, MIT¿ØÖÆ±¨ÎÄ
+ * @brief è¾¾å¦™ç”µæœºå¸¸è§„æºæ•°æ®, MITæ§åˆ¶æŠ¥æ–‡
  *
  */
 typedef struct {
@@ -126,7 +126,7 @@ typedef struct {
 } __attribute__((packed)) Struct_Motor_DM_CAN_Tx_Data_Normal_MIT;
 
 /**
- * @brief ´ïÃîµç»ú³£¹æÔ´Êı¾İ, Î»ÖÃËÙ¶È¿ØÖÆ±¨ÎÄ
+ * @brief è¾¾å¦™ç”µæœºå¸¸è§„æºæ•°æ®, ä½ç½®é€Ÿåº¦æ§åˆ¶æŠ¥æ–‡
  *
  */
 typedef struct {
@@ -135,7 +135,7 @@ typedef struct {
 } __attribute__((packed)) Struct_Motor_DM_CAN_Tx_Data_Normal_Angle_Omega;
 
 /**
- * @brief ´ïÃîµç»ú³£¹æÔ´Êı¾İ, ËÙ¶È¿ØÖÆ±¨ÎÄ
+ * @brief è¾¾å¦™ç”µæœºå¸¸è§„æºæ•°æ®, é€Ÿåº¦æ§åˆ¶æŠ¥æ–‡
  *
  */
 typedef struct {
@@ -143,17 +143,17 @@ typedef struct {
 } __attribute__((packed)) Struct_Motor_DM_CAN_Tx_Data_Normal_Omega;
 
 /**
- * @brief ´ïÃîµç»ú³£¹æÔ´Êı¾İ, EMIT¿ØÖÆ±¨ÎÄ
+ * @brief è¾¾å¦™ç”µæœºå¸¸è§„æºæ•°æ®, EMITæ§åˆ¶æŠ¥æ–‡
  *
  */
 typedef struct {
     float Control_Angle;
-    uint16_t Control_Omega; // ÏŞ¶¨ËÙ¶ÈÓÃ, rad/sµÄ100±¶
-    uint16_t Control_Current; // ÏŞ¶¨µçÁ÷ÓÃ, µçÁ÷×î´óÖµµÄ10000±¶
+    uint16_t Control_Omega; // é™å®šé€Ÿåº¦ç”¨, rad/sçš„100å€
+    uint16_t Control_Current; // é™å®šç”µæµç”¨, ç”µæµæœ€å¤§å€¼çš„10000å€
 } __attribute__((packed)) Struct_Motor_DM_CAN_Tx_Data_Normal_EMIT;
 
 /**
- * @brief ´ïÃîµç»ú¾­¹ı´¦ÀíµÄÊı¾İ, ´«Í³Ä£Ê½ÓĞĞ§
+ * @brief è¾¾å¦™ç”µæœºç»è¿‡å¤„ç†çš„æ•°æ®, ä¼ ç»Ÿæ¨¡å¼æœ‰æ•ˆ
  *
  */
 typedef struct {
@@ -169,7 +169,7 @@ typedef struct {
 } Struct_Motor_DM_Rx_Data_Normal;
 
 /**
- * @brief ´ïÃîµç»ú¾­¹ı´¦ÀíµÄÊı¾İ, Ò»ÍÏËÄÄ£Ê½ÓĞĞ§
+ * @brief è¾¾å¦™ç”µæœºç»è¿‡å¤„ç†çš„æ•°æ®, ä¸€æ‹–å››æ¨¡å¼æœ‰æ•ˆ
  *
  */
 typedef struct {
@@ -184,9 +184,9 @@ typedef struct {
 } Struct_Motor_DM_Rx_Data_1_To_4;
 
 /**
- * @brief Reusable, ´ïÃîµç»ú, ´«Í³Ä£Ê½
- * Ã»ÓĞÁãµã, ¿ÉÔÚÉÏÎ»»úµ÷Áãµã
- * ³õÊ¼»¯µÄ½Ç¶È, ½ÇËÙ¶È, Å¤¾Ø, µçÁ÷µÈ²ÎÊıÊÇJ4310µç»úÄ¬ÈÏÖµ
+ * @brief Reusable, è¾¾å¦™ç”µæœº, ä¼ ç»Ÿæ¨¡å¼
+ * æ²¡æœ‰é›¶ç‚¹, å¯åœ¨ä¸Šä½æœºè°ƒé›¶ç‚¹
+ * åˆå§‹åŒ–çš„è§’åº¦, è§’é€Ÿåº¦, æ‰­çŸ©, ç”µæµç­‰å‚æ•°æ˜¯J4310ç”µæœºé»˜è®¤å€¼
  *
  */
 typedef struct {
@@ -216,8 +216,8 @@ typedef struct {
     float Control_Omega;
     float Control_Torque;
     float Control_Current;
-    float Feedforward_Omega;    // Ç°À¡µÄËÙ¶È, rad/s
-    float Feedforward_Torque;  // Ç°À¡µÄÅ¤¾Ø, Nm
+    float Feedforward_Omega;    // å‰é¦ˆçš„é€Ÿåº¦, rad/s
+    float Feedforward_Torque;  // å‰é¦ˆçš„æ‰­çŸ©, Nm
     float K_P;
     float K_D;
 
@@ -225,8 +225,8 @@ typedef struct {
 } Motor_DM_Normal;
 
 /**
- * @brief Reusable, ´ïÃîµç»ú, Ò»ÍÏËÄÄ£Ê½
- * Ã»ÓĞÁãµã, ¿ÉÔÚÉÏÎ»»úµ÷Áãµã
+ * @brief Reusable, è¾¾å¦™ç”µæœº, ä¸€æ‹–å››æ¨¡å¼
+ * æ²¡æœ‰é›¶ç‚¹, å¯åœ¨ä¸Šä½æœºè°ƒé›¶ç‚¹
  *
  */
 typedef struct {

@@ -49,9 +49,14 @@ void vofa_start(SEND_Message *send_message)
 * @details:    USB
 ***********************************************************************
 **/
+extern USBD_HandleTypeDef hUsbDeviceHS;
+
 void vofa_transmit_USB(uint8_t* buf, uint16_t len)
 {
-    CDC_Transmit_HS((uint8_t *)buf, len);
+    if (hUsbDeviceHS.dev_state == USBD_STATE_CONFIGURED && hUsbDeviceHS.pClassData != NULL)
+    {
+        CDC_Transmit_HS((uint8_t *)buf, len);
+    }
 }
 /**
 ***********************************************************************
@@ -96,8 +101,8 @@ void vofa_sendframetail(void)
     send_buf[cnt++] = 0x7f;
 
     /* �����ݺ�֡β������� */
-     //vofa_transmit_USB((uint8_t *)send_buf, cnt);
-    vofa_transmit_USART((uint8_t *)send_buf, cnt);
+     vofa_transmit_USB((uint8_t *)send_buf, cnt);
+    //vofa_transmit_USART((uint8_t *)send_buf, cnt);
     cnt = 0;// ÿ�η�����֡β����Ҫ����
 }
 
