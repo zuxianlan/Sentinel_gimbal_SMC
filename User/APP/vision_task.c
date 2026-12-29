@@ -1,7 +1,7 @@
 /**
  * @file vision_task.c
  * @author yuanluochen
- * @brief ½âÎöÊÓ¾õÊý¾Ý°ü£¬´¦ÀíÊÓ¾õ¹Û²âÊý¾Ý£¬Ô¤²â×°¼×°åÎ»ÖÃ£¬ÒÔ¼°¼ÆËãµ¯µÀ¹ì¼££¬½øÐÐµ¯µÀ²¹³¥
+ * @brief ï¿½ï¿½ï¿½ï¿½ï¿½Ó¾ï¿½ï¿½ï¿½ï¿½Ý°ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ó¾ï¿½ï¿½Û²ï¿½ï¿½ï¿½ï¿½Ý£ï¿½Ô¤ï¿½ï¿½×°ï¿½×°ï¿½Î»ï¿½Ã£ï¿½ï¿½Ô¼ï¿½ï¿½ï¿½ï¿½ãµ¯ï¿½ï¿½ï¿½ì¼£ï¿½ï¿½ï¿½ï¿½ï¿½Ðµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
  * @version 0.1
  * @date 2023-03-11
  *
@@ -21,51 +21,51 @@
 #include "referee.h"
 
 
-// ÊÓ¾õÈÎÎñ³õÊ¼»¯
+// ï¿½Ó¾ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê¼ï¿½ï¿½
 static void vision_task_init(vision_control_t* init);
 
-// ÊÓ¾õÈÎÎñÊý¾Ý¸üÐÂ
+// ï¿½Ó¾ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ý¸ï¿½ï¿½ï¿½
 static void vision_task_feedback_update(vision_control_t* update);
 
-// ÉèÖÃÄ¿±ê×°¼×°åÑÕÉ«
+// ï¿½ï¿½ï¿½ï¿½Ä¿ï¿½ï¿½×°ï¿½×°ï¿½ï¿½ï¿½É«
 static void vision_set_target_armor_color(vision_control_t* set_detect_color, uint8_t cur_robot_id);
 
-// ÅÐ¶ÏÊÇ·ñÊ¶±ðµ½Ä¿±ê
+// ï¿½Ð¶ï¿½ï¿½Ç·ï¿½Ê¶ï¿½ï¿½Ä¿ï¿½ï¿½
 static void vision_judge_appear_target(vision_control_t* judge_appear_target);
 
-// ´¦ÀíÉÏÎ»»úÊý¾Ý,¼ÆËãµ¯µÀµÄ¿Õ¼äÂäµã£¬²¢·´½â¿Õ¼ä¾ø¶Ô½Ç
+// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Î»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ãµ¯ï¿½ï¿½ï¿½Ä¿Õ¼ï¿½ï¿½ï¿½ã£¬ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Õ¼ï¿½ï¿½ï¿½Ô½ï¿½
 static void vision_data_process(vision_control_t* vision_data);
 
-// ÅäÖÃ·¢ËÍÊý¾Ý°ü
+// ï¿½ï¿½ï¿½Ã·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ý°ï¿½
 static void set_vision_send_packet(vision_control_t* set_send_packet);
 
 
-// ³õÊ¼»¯µ¯µÀ½âËãµÄ²ÎÊý
+// ï¿½ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä²ï¿½ï¿½ï¿½
 static void solve_trajectory_param_init(solve_trajectory_t* solve_trajectory, fp32 k1, fp32 init_flight_time,
                                         fp32 time_bias, fp32 z_static, fp32 distance_static, fp32 pitch_static);
 
-// ¼ÆËãµ¯µÀÂäµã -- µ¥·½Ïò¿Õ¼ä×èÁ¦Ä£ÐÍ
+// ï¿½ï¿½ï¿½ãµ¯ï¿½ï¿½ï¿½ï¿½ï¿½ -- ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Õ¼ï¿½ï¿½ï¿½ï¿½ï¿½Ä£ï¿½ï¿½
 static float calc_bullet_drop(solve_trajectory_t* solve_trajectory, float x, float bullet_speed, float theta);
 
-// ¼ÆËãµ¯µÀÂäµã -- ÍêÈ«¿ÕÆø×èÁ¦Ä£ÐÍ
+// ï¿½ï¿½ï¿½ãµ¯ï¿½ï¿½ï¿½ï¿½ï¿½ -- ï¿½ï¿½È«ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä£ï¿½ï¿½
 static float calc_bullet_drop_in_complete_air(solve_trajectory_t* solve_trajectory, float x, float bullet_speed,
                                               float theta);
 
-// ¼ÆËãµ¯µÀÂäµã -- RK4
+// ï¿½ï¿½ï¿½ãµ¯ï¿½ï¿½ï¿½ï¿½ï¿½ -- RK4
 static float calc_bullet_drop_in_RK4(solve_trajectory_t* solve_trajectory, float x, float z, float bullet_speed,
                                      float theta);
 
-// ¶þÎ¬Æ½Ãæµ¯µÀÄ£ÐÍ£¬¼ÆËãpitchÖáµÄ¸ß¶È
+// ï¿½ï¿½Î¬Æ½ï¿½æµ¯ï¿½ï¿½Ä£ï¿½Í£ï¿½ï¿½ï¿½ï¿½ï¿½pitchï¿½ï¿½Ä¸ß¶ï¿½
 static float calc_target_position_pitch_angle(solve_trajectory_t* solve_trajectory, fp32 x, fp32 z, fp32 x_offset,
                                               fp32 z_offset, fp32 theta_offset, int mode);
 
-//¸üÐÂµ¯ËÙ£¬²¢¹À¼Æµ±Ç°µ¯ËÙ
+//ï¿½ï¿½ï¿½Âµï¿½ï¿½Ù£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æµï¿½Ç°ï¿½ï¿½ï¿½ï¿½
 static void update_bullet_speed(bullet_speed_t* bullet_speed, fp32 cur_bullet_speed);
 
-//ÅÐ¶Ï·¢µ¯
+//ï¿½Ð¶Ï·ï¿½ï¿½ï¿½
 static void vision_shoot_judge(vision_control_t* shoot_judge);
 
-// »ñÈ¡½ÓÊÕÊý¾Ý°üÖ¸Õë
+// ï¿½ï¿½È¡ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ý°ï¿½Ö¸ï¿½ï¿½
 static vision_receive_t* get_vision_receive_point(void);
 
 static void vision_Task_init(vision_ctr_t* vision_control);
@@ -80,14 +80,14 @@ static void vision_send_SP_packet_update(vision_ctr_SP_t* vision_control);
 static void vision_send_SP_packet(vision_ctr_SP_t* vision_control);
 static void vision_SP_data_update(vision_ctr_SP_t* vision_ctr);
 
-// ÊÓ¾õÈÎÎñ½á¹¹Ìå
+// ï¿½Ó¾ï¿½ï¿½ï¿½ï¿½ï¿½á¹¹ï¿½ï¿½
 vision_control_t vision_control = {0};
-// ÊÓ¾õ½ÓÊÕ½á¹¹Ìå
+// ï¿½Ó¾ï¿½ï¿½ï¿½ï¿½Õ½á¹¹ï¿½ï¿½
 vision_receive_t vision_receive = {0};
 
-// // FYTÊÓ¾õÈÎÎñ½á¹¹Ìå
+// // FYTï¿½Ó¾ï¿½ï¿½ï¿½ï¿½ï¿½á¹¹ï¿½ï¿½
 // vision_ctr_t vision_ctr = {0};
-//SPÊÓ¾õÈÎÎñ½á¹¹Ìå
+//SPï¿½Ó¾ï¿½ï¿½ï¿½ï¿½ï¿½á¹¹ï¿½ï¿½
 vision_ctr_SP_t vision_ctr_SP = {0};
 
 vision_navigation_rxfifo_t navigation_rxfifo = {0};
@@ -96,70 +96,70 @@ uint16_t error_count_time = 0;
 
 void Vision_Task(void const* pvParameters)
 {
-    // ÑÓÊ±µÈ´ý£¬µÈ´ýÉÏÎ»»ú·¢ËÍÊý¾Ý³É¹¦
+    // ï¿½ï¿½Ê±ï¿½È´ï¿½ï¿½ï¿½ï¿½È´ï¿½ï¿½ï¿½Î»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ý³É¹ï¿½
     vTaskDelay(VISION_TASK_INIT_TIME);
-    // ÊÓ¾õÈÎÎñ³õÊ¼»¯
+    // ï¿½Ó¾ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê¼ï¿½ï¿½
     vision_task_init(&vision_control);
 
-    // ÏµÍ³ÑÓÊ±
+    // ÏµÍ³ï¿½ï¿½Ê±
     vTaskDelay(VISION_CONTROL_TIME_MS);
 
     while (1)
     {
-        //¾ýÂë
+        //ï¿½ï¿½ï¿½ï¿½
 
-        // // ¸üÐÂÊý¾Ý---ÕâÀïÃæÓÐµ¯ËÙÒªÈË¹¤¼Óµ¯ËÙ±äÁ¿
+        // // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½---ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ðµï¿½ï¿½ï¿½Òªï¿½Ë¹ï¿½ï¿½Óµï¿½ï¿½Ù±ï¿½ï¿½ï¿½
         // vision_task_feedback_update(&vision_control);
-        // // ÉèÖÃÄ¿±ê×°¼×°åÑÕÉ«--ÈË¹¤¼Ó×ÔÉí»úÆ÷ÈËid
+        // // ï¿½ï¿½ï¿½ï¿½Ä¿ï¿½ï¿½×°ï¿½×°ï¿½ï¿½ï¿½É«--ï¿½Ë¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½id
         // vision_set_target_armor_color(&vision_control, robot_state.robot_id);
-        // // ÅÐ¶ÏÊÇ·ñÊ¶±ðµ½Ä¿±ê
+        // // ï¿½Ð¶ï¿½ï¿½Ç·ï¿½Ê¶ï¿½ï¿½Ä¿ï¿½ï¿½
         // vision_judge_appear_target(&vision_control);
-        // // ´¦ÀíÉÏÎ»»úÊý¾Ý,¼ÆËãµ¯µÀµÄ¿Õ¼äÂäµã£¬²¢·´½â¿Õ¼ä¾ø¶Ô½Ç,²¢ÉèÖÃ¿ØÖÆÃüÁî
+        // // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Î»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ãµ¯ï¿½ï¿½ï¿½Ä¿Õ¼ï¿½ï¿½ï¿½ã£¬ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Õ¼ï¿½ï¿½ï¿½Ô½ï¿½,ï¿½ï¿½ï¿½ï¿½ï¿½Ã¿ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         // vision_data_process(&vision_control);
-        // // ÅäÖÃ·¢ËÍÊý¾Ý°ü
+        // // ï¿½ï¿½ï¿½Ã·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ý°ï¿½
         // set_vision_send_packet(&vision_control);
-        // // ·¢ËÍÊý¾Ý°ü
+        // // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ý°ï¿½
         // send_packet(&vision_control);
         //---------------------------------------------------------------------------------------------//
-        //FYTÂë
-        // // ÊÓ¾õÈÎÎñ³õÊ¼»¯
+        //FYTï¿½ï¿½
+        // // ï¿½Ó¾ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê¼ï¿½ï¿½
         // vision_Task_init(&vision_ctr);
-        // // ¸üÐÂÊÓ¾õ½á¹¹Ìå
+        // // ï¿½ï¿½ï¿½ï¿½ï¿½Ó¾ï¿½ï¿½á¹¹ï¿½ï¿½
         // vision_task_update(&vision_ctr);
-        // // ¸üÐÂ·¢ËÍÊý¾Ý°ü
+        // // ï¿½ï¿½ï¿½Â·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ý°ï¿½
         // vision_send_packet_update(&vision_ctr);
-        // // ·¢ËÍÊý¾Ý°ü
+        // // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ý°ï¿½
         // vision_send_packet(&vision_ctr);
-        // // ¸üÐÂ½Ó¿ÚÊý¾Ý
+        // // ï¿½ï¿½ï¿½Â½Ó¿ï¿½ï¿½ï¿½ï¿½ï¿½
         // vision_data_update(&vision_ctr);
-        //SPÂë
+        //SPï¿½ï¿½
         vision_Task_SP_init(&vision_ctr_SP);
-        // ¸üÐÂÊÓ¾õ½á¹¹Ìå
+        // ï¿½ï¿½ï¿½ï¿½ï¿½Ó¾ï¿½ï¿½á¹¹ï¿½ï¿½
         vision_task_SP_update(&vision_ctr_SP);
-        // ¸üÐÂ·¢ËÍÊý¾Ý°ü
+        // ï¿½ï¿½ï¿½Â·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ý°ï¿½
         vision_send_SP_packet_update(&vision_ctr_SP);
-        // ·¢ËÍÊý¾Ý°ü
+        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ý°ï¿½
         vision_send_SP_packet(&vision_ctr_SP);
-        // ¸üÐÂ½Ó¿ÚÊý¾Ý
+        // ï¿½ï¿½ï¿½Â½Ó¿ï¿½ï¿½ï¿½ï¿½ï¿½
         vision_SP_data_update(&vision_ctr_SP);
-        // ÏµÍ³ÑÓÊ±
+        // ÏµÍ³ï¿½ï¿½Ê±
         vTaskDelay(VISION_CONTROL_TIME_MS);
     }
 }
 
 static void vision_Task_SP_init(vision_ctr_SP_t* vision_control)
 {
-    // »ñÈ¡ÍÓÂÝÒÇ¾ø¶Ô½ÇÖ¸Õë
+    // ï¿½ï¿½È¡ï¿½ï¿½ï¿½ï¿½ï¿½Ç¾ï¿½ï¿½Ô½ï¿½Ö¸ï¿½ï¿½
     vision_control->vision_angle_point = get_INS_point();
-    //  »ñÈ¡²ÃÅÐÏµÍ³id
+    //  ï¿½ï¿½È¡ï¿½ï¿½ï¿½ï¿½ÏµÍ³id
     vision_control->id = robot_state.robot_id;
 }
 
 static void vision_task_SP_update(vision_ctr_SP_t* vision_control)
 {
-    // ¸üÐÂ²ÃÅÐÃÇÏµÍ³id
+    // ï¿½ï¿½ï¿½Â²ï¿½ï¿½ï¿½ï¿½ï¿½ÏµÍ³id
     vision_control->id = robot_state.robot_id;
-    // ÅÐ¶ÏÊ¶±ðÑÕÉ«
+    // ï¿½Ð¶ï¿½Ê¶ï¿½ï¿½ï¿½ï¿½É«
     if (vision_control->id < ROBOT_RED_AND_BLUE_DIVIDE_VALUE)
     {
         vision_control->detect_armor_color = BLUE;
@@ -172,7 +172,7 @@ static void vision_task_SP_update(vision_ctr_SP_t* vision_control)
     if (error_count_time >= 1000)
     {
         // memset(&navigation_rxfifo, 0, sizeof(navigation_rxfifo));
-        // memset(&vision_ctr, 0, sizeof(vision_ctr));
+         memset(&vision_ctr_SP, 0, sizeof(vision_ctr_SP));
         // vision_ctr.Rx_data.distance = -1;
         // vision_ctr.Rx_data_Origin.distance = -1;
     }
@@ -252,7 +252,7 @@ static void vision_SP_data_update(vision_ctr_SP_t* vision_ctr)
 
 static void vision_send_SP_packet_update(vision_ctr_SP_t* vision_control)
 {
-    // ¸üÐÂ·¢ËÍÉÏÎ»»úÊý¾Ý
+    // ï¿½ï¿½ï¿½Â·ï¿½ï¿½ï¿½ï¿½ï¿½Î»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     vision_control->vision_send_packet.head[0] = 'S';
     vision_control->vision_send_packet.head[1] = 'P';
     vision_control->vision_send_packet.mode = 1;
@@ -320,18 +320,18 @@ void vision_receive_SP_packet(vision_ctr_SP_t* vision_control, uint8_t* buf, uin
 
 static void vision_Task_init(vision_ctr_t* vision_control)
 {
-    // »ñÈ¡ÍÓÂÝÒÇ¾ø¶Ô½ÇÖ¸Õë
+    // ï¿½ï¿½È¡ï¿½ï¿½ï¿½ï¿½ï¿½Ç¾ï¿½ï¿½Ô½ï¿½Ö¸ï¿½ï¿½
     vision_control->vision_angle_point = get_INS_point();
-    //  »ñÈ¡²ÃÅÐÏµÍ³id
+    //  ï¿½ï¿½È¡ï¿½ï¿½ï¿½ï¿½ÏµÍ³id
     vision_control->id = robot_state.robot_id;
 }
 
 
 static void vision_task_update(vision_ctr_t* vision_control)
 {
-    // ¸üÐÂ²ÃÅÐÃÇÏµÍ³id
+    // ï¿½ï¿½ï¿½Â²ï¿½ï¿½ï¿½ï¿½ï¿½ÏµÍ³id
     vision_control->id = robot_state.robot_id;
-    // ÅÐ¶ÏÊ¶±ðÑÕÉ«
+    // ï¿½Ð¶ï¿½Ê¶ï¿½ï¿½ï¿½ï¿½É«
     if (vision_control->id < ROBOT_RED_AND_BLUE_DIVIDE_VALUE)
     {
         vision_control->detect_armor_color = BLUE;
@@ -364,14 +364,14 @@ static void vision_task_update(vision_ctr_t* vision_control)
 
 static void vision_send_packet_update(vision_ctr_t* vision_control)
 {
-    // ¸üÐÂ·¢ËÍÉÏÎ»»úÊý¾Ý
+    // ï¿½ï¿½ï¿½Â·ï¿½ï¿½ï¿½ï¿½ï¿½Î»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     vision_control->vision_send_packet.header = 0xff;
     vision_control->vision_send_packet.mod = vision_control->detect_armor_color;
     vision_control->vision_send_packet.roll = 0;
     vision_control->vision_send_packet.pitch = -gimbal_control.gimbal_INS_point->Pitch;
     vision_control->vision_send_packet.yaw = gimbal_control.gimbal_INS_point->Yaw;
 
-    // ´ý¶¨ÔÝÇÒ²»Ê¹ÓÃ
+    // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ò²ï¿½Ê¹ï¿½ï¿½
     if (can_speed.Rx_Data.Now_Velocity_X <= 10 && can_speed.Rx_Data.Now_Velocity_X >= -10 && can_speed.Rx_Data.
         Now_Velocity_Y <= 10 && can_speed.Rx_Data.Now_Velocity_Y >= -10)
     {
@@ -489,24 +489,24 @@ static void vision_data_update(vision_ctr_t* vision_ctr) {
 
 static void vision_task_init(vision_control_t* init)
 {
-    // »ñÈ¡ÍÓÂÝÒÇ¾ø¶Ô½ÇÖ¸Õë
+    // ï¿½ï¿½È¡ï¿½ï¿½ï¿½ï¿½ï¿½Ç¾ï¿½ï¿½Ô½ï¿½Ö¸ï¿½ï¿½
     init->vision_angle_point = get_INS_point();
-    // »ñÈ¡½ÓÊÕÊý¾Ý°üÖ¸Õë
+    // ï¿½ï¿½È¡ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ý°ï¿½Ö¸ï¿½ï¿½
     init->vision_receive_point = get_vision_receive_point();
 
-    //³õÊ¼»¯·¢ÉäÄ£Ê½ÎªÍ£Ö¹Ï®»÷
+    //ï¿½ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä£Ê½ÎªÍ£Ö¹Ï®ï¿½ï¿½
     init->shoot_vision_control.shoot_command = SHOOT_STOP_ATTACK;
-    //³õÊ¼»¯Ò»Ð©»ù±¾µÄµ¯µÀ²ÎÊý
+    //ï¿½ï¿½Ê¼ï¿½ï¿½Ò»Ð©ï¿½ï¿½ï¿½ï¿½ï¿½Äµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     solve_trajectory_param_init(&init->solve_trajectory, AIR_K1, INIT_FILIGHT_TIME, TIME_MS_TO_S(TIME_BIAS), Z_STATIC,
                                 DISTANCE_STATIC, PITCH_STATIC);
-    //³õÊ¼»¯µ¯ËÙ
+    //ï¿½ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     init->bullet_speed.est_bullet_speed = 0;
     memset(init->bullet_speed.bullet_speed, 0, sizeof(init->bullet_speed.bullet_speed[0]) * BULLET_SPEED_SIZE);
-    //³õÊ¼»¯ÊÓ¾õÄ¿±ê×´Ì¬ÎªÎ´Ê¶±ðµ½Ä¿±ê
+    //ï¿½ï¿½Ê¼ï¿½ï¿½ï¿½Ó¾ï¿½Ä¿ï¿½ï¿½×´Ì¬ÎªÎ´Ê¶ï¿½ï¿½Ä¿ï¿½ï¿½
     init->vision_target_appear_state = TARGET_UNAPPEAR;
-    //³õÊ¼»¯distanceÎª-1£¬¼´×ÔÃéÃ»Ãéµ½
+    //ï¿½ï¿½Ê¼ï¿½ï¿½distanceÎª-1ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ã»ï¿½éµ½
     // vision_ctr.Rx_data.distance = -1;
-    //¸üÐÂÊý¾Ý
+    //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     vision_task_feedback_update(init);
     Queue_Init(&init->vision_freq_queue, 750);
     memset(&vision_ctr_SP.vision_send_packet, 0, sizeof(vision_send_SP_packet_t));
@@ -514,15 +514,15 @@ static void vision_task_init(vision_control_t* init)
 
 static void vision_task_feedback_update(vision_control_t* update)
 {
-    //¸üÐÂµ¯ËÙ--ÔÚÕâÀï¼Óµ¯ËÙ±äÁ¿
+    //ï¿½ï¿½ï¿½Âµï¿½ï¿½ï¿½--ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Óµï¿½ï¿½Ù±ï¿½ï¿½ï¿½
     // update_bullet_speed(&update->bullet_speed, shoot_data_t.bullet_speed);
     update->solve_trajectory.current_bullet_speed = update->bullet_speed.est_bullet_speed;
-    //»ñÈ¡Ä¿±êÊý¾Ý
+    //ï¿½ï¿½È¡Ä¿ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     if (update->vision_receive_point->receive_state == UNLOADED)
     {
-        //¿½±´Êý¾Ý
+        //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         memcpy(&update->target_data, &update->vision_receive_point->receive_packet, sizeof(target_data_t));
-        //½ÓÊÕÊýÖµ×´Ì¬ÖÃÎªÒÑ¶ÁÈ¡
+        //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Öµ×´Ì¬ï¿½ï¿½Îªï¿½Ñ¶ï¿½È¡
         update->vision_receive_point->receive_state = LOADED;
     }
 }
@@ -532,7 +532,7 @@ static void update_bullet_speed(bullet_speed_t* bullet_speed, fp32 cur_bullet_sp
     static fp32 last_bullet_speed = 0;
     static int pos = -1;
     static int full_flag = 0;
-    //Ìí¼Óµ¯ËÙ
+    //ï¿½ï¿½ï¿½Óµï¿½ï¿½ï¿½
     if (cur_bullet_speed != 0 && cur_bullet_speed != last_bullet_speed && cur_bullet_speed >= MIN_SET_BULLET_SPEED &&
         cur_bullet_speed <= MAX_SET_BULLET_SPEED)
     {
@@ -540,12 +540,12 @@ static void update_bullet_speed(bullet_speed_t* bullet_speed, fp32 cur_bullet_sp
         bullet_speed->bullet_speed[pos] = cur_bullet_speed;
         last_bullet_speed = cur_bullet_speed;
     }
-    //ÅÐ¶ÏÊÇ·ñÒÑÂú
+    //ï¿½Ð¶ï¿½ï¿½Ç·ï¿½ï¿½ï¿½ï¿½ï¿½
     if (full_flag == 0 && pos == BULLET_SPEED_SIZE - 1)
     {
         full_flag = 1;
     }
-    //¹À¼Æµ¯ËÙ
+    //ï¿½ï¿½ï¿½Æµï¿½ï¿½ï¿½
     fp32 sum = 0;;
     for (int i = 0; (full_flag == 1 && i < BULLET_SPEED_SIZE) || (full_flag == 0 && i <= pos); i++)
     {
@@ -562,7 +562,7 @@ static void update_bullet_speed(bullet_speed_t* bullet_speed, fp32 cur_bullet_sp
 
 static void vision_set_target_armor_color(vision_control_t* set_detect_color, uint8_t cur_robot_id)
 {
-    //ÉèÖÃÄ¿±êÑÕÉ«ÎªÄ¿±êÑÕÉ«
+    //ï¿½ï¿½ï¿½ï¿½Ä¿ï¿½ï¿½ï¿½ï¿½É«ÎªÄ¿ï¿½ï¿½ï¿½ï¿½É«
     if (cur_robot_id < ROBOT_RED_AND_BLUE_DIVIDE_VALUE)
     {
         set_detect_color->detect_armor_color = BLUE;
@@ -576,7 +576,7 @@ static void vision_set_target_armor_color(vision_control_t* set_detect_color, ui
 
 static void vision_judge_appear_target(vision_control_t* judge_appear_target)
 {
-    //¸ù¾Ý½ÓÊÕÊý¾ÝÅÐ¶ÏÊÇ·ñÎªÊ¶±ðµ½Ä¿±ê
+    //ï¿½ï¿½ï¿½Ý½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð¶ï¿½ï¿½Ç·ï¿½ÎªÊ¶ï¿½ï¿½Ä¿ï¿½ï¿½
     if (judge_appear_target->vision_receive_point->receive_packet.x == 0 && judge_appear_target->vision_receive_point->
         receive_packet.y == 0 && judge_appear_target->vision_receive_point->receive_packet.z == 0 && judge_appear_target
         ->vision_receive_point->receive_packet.yaw == 0 && judge_appear_target->vision_receive_point->receive_packet.vx
@@ -584,24 +584,24 @@ static void vision_judge_appear_target(vision_control_t* judge_appear_target)
         vision_receive_point->receive_packet.vz == 0 && judge_appear_target->vision_receive_point->receive_packet.v_yaw
         == 0)
     {
-        //Î´Ê¶±ðµ½Ä¿±ê
+        //Î´Ê¶ï¿½ï¿½Ä¿ï¿½ï¿½
         judge_appear_target->vision_target_appear_state = TARGET_UNAPPEAR;
     }
     else
     {
-        //Ê¶±ðµ½Ä¿±ê
-        //¸üÐÂµ±Ç°Ê±¼ä
+        //Ê¶ï¿½ï¿½Ä¿ï¿½ï¿½
+        //ï¿½ï¿½ï¿½Âµï¿½Ç°Ê±ï¿½ï¿½
         judge_appear_target->vision_receive_point->current_time = TIME_MS_TO_S(HAL_GetTick());
-        //ÅÐ¶Ïµ±Ç°Ê±¼äÊÇ·ñ¾àÀëÉÏ´Î½ÓÊÕµÄÊ±¼ä¹ý³¤
+        //ï¿½Ð¶Ïµï¿½Ç°Ê±ï¿½ï¿½ï¿½Ç·ï¿½ï¿½ï¿½ï¿½ï¿½Ï´Î½ï¿½ï¿½Õµï¿½Ê±ï¿½ï¿½ï¿½ï¿½ï¿½
         if (fabs(judge_appear_target->vision_receive_point->current_time - judge_appear_target->vision_receive_point->
             current_receive_time) > MAX_NOT_RECEIVE_DATA_TIME)
         {
-            //ÅÐ¶ÏÎªÎ´Ê¶±ðÄ¿±ê
+            //ï¿½Ð¶ï¿½ÎªÎ´Ê¶ï¿½ï¿½Ä¿ï¿½ï¿½
             judge_appear_target->vision_target_appear_state = TARGET_UNAPPEAR;
         }
         else
         {
-            // ÉèÖÃÎªÊ¶±ðµ½Ä¿±ê
+            // ï¿½ï¿½ï¿½ï¿½ÎªÊ¶ï¿½ï¿½Ä¿ï¿½ï¿½
             judge_appear_target->vision_target_appear_state = TARGET_APPEAR;
         }
     }
@@ -610,40 +610,40 @@ static void vision_judge_appear_target(vision_control_t* judge_appear_target)
 
 static void vision_data_process(vision_control_t* vision_data)
 {
-    //ÅÐ¶ÏÊÇ·ñÊ¶±ðµ½Ä¿±ê
+    //ï¿½Ð¶ï¿½ï¿½Ç·ï¿½Ê¶ï¿½ï¿½Ä¿ï¿½ï¿½
     if (vision_data->vision_target_appear_state == TARGET_APPEAR)
     {
-        // ¼ÆËãÔ¤²âÊ±¼ä = ÉÏÒ»´ÎµÄ×Óµ¯·ÉÐÐÊ±¼ä + ¹ÌÓÐÆ«ÒÆÊ±¼ä
+        // ï¿½ï¿½ï¿½ï¿½Ô¤ï¿½ï¿½Ê±ï¿½ï¿½ = ï¿½ï¿½Ò»ï¿½Îµï¿½ï¿½Óµï¿½ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½ + ï¿½ï¿½ï¿½ï¿½Æ«ï¿½ï¿½Ê±ï¿½ï¿½
         vision_data->solve_trajectory.predict_time =
             vision_data->solve_trajectory.flight_time + vision_data->solve_trajectory.time_bias + vision_data->
             target_data.latency_time;
-        // ÖÐÐÄ×ø±êÎ»ÖÃÔ¤²â
+        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Î»ï¿½ï¿½Ô¤ï¿½ï¿½
         vector_t robot_center = {
             .x = vision_data->target_data.x + vision_data->solve_trajectory.predict_time * vision_data->target_data.vx,
             .y = vision_data->target_data.y + vision_data->solve_trajectory.predict_time * vision_data->target_data.vy,
             .z = vision_data->target_data.z + vision_data->solve_trajectory.predict_time * vision_data->target_data.vz
         };
-        // ¼ÆËã×Óµ¯µ½´ïÄ¿±êÊ±µÄyaw½Ç¶È
+        // ï¿½ï¿½ï¿½ï¿½ï¿½Óµï¿½ï¿½ï¿½ï¿½ï¿½Ä¿ï¿½ï¿½Ê±ï¿½ï¿½yawï¿½Ç¶ï¿½
         vision_data->solve_trajectory.target_yaw =
             vision_data->target_data.yaw + vision_data->target_data.v_yaw * vision_data->solve_trajectory.
             predict_time;
-        // ¸³Öµ×°¼×°åÊýÁ¿
+        // ï¿½ï¿½Öµ×°ï¿½×°ï¿½ï¿½ï¿½ï¿½ï¿½
         vision_data->solve_trajectory.armor_num = vision_data->target_data.armors_num;
 
-        // Ñ¡ÔñÄ¿±êµÄÊý×é±àºÅ
+        // Ñ¡ï¿½ï¿½Ä¿ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         uint8_t select_targrt_num = 0;
         fp32 r = 0;
-        // ¼ÆËãËùÓÐ×°¼×°åµÄÎ»ÖÃ
+        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½×°ï¿½×°ï¿½ï¿½Î»ï¿½ï¿½
         for (int i = 0; i < vision_data->solve_trajectory.armor_num; i++)
         {
             if (vision_data->target_data.id == ARMOR_OUTPOST)
             {
-                // Ç°ÉÚÕ¾
+                // Ç°ï¿½ï¿½Õ¾
                 r = vision_data->target_data.r1;
             }
             else
             {
-                // ÓÉÓÚ×°¼×°å¾àÀë»úÆ÷ÈËÖÐÐÄ¾àÀë²»Í¬£¬µ«ÊÇÒ»°ãÁ½Á½¶Ô³Æ£¬ËùÒÔ½øÐÐ¼ÆËã×°¼×°åÎ»ÖÃÊ±£¬µÚ0 2¿éÓÃµ±Ç°°ë¾¶£¬µÚ1 3¿éÓÃÉÏÒ»´Î°ë¾¶
+                // ï¿½ï¿½ï¿½ï¿½×°ï¿½×°ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä¾ï¿½ï¿½ë²»Í¬ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ò»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ô³Æ£ï¿½ï¿½ï¿½ï¿½Ô½ï¿½ï¿½Ð¼ï¿½ï¿½ï¿½×°ï¿½×°ï¿½Î»ï¿½ï¿½Ê±ï¿½ï¿½ï¿½ï¿½0 2ï¿½ï¿½ï¿½Ãµï¿½Ç°ï¿½ë¾¶ï¿½ï¿½ï¿½ï¿½1 3ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ò»ï¿½Î°ë¾¶
                 r = (i % 2 == 0) ? vision_data->target_data.r1 : vision_data->target_data.r2;
             }
             vision_data->solve_trajectory.all_target_position_point[i].yaw =
@@ -662,8 +662,8 @@ static void vision_data_process(vision_control_t* vision_data)
                                                                                .dz;
         }
 
-        // Ñ¡ÔñÓëµÐ·½»úÆ÷ÈËÖÐÐÄ²îÖµ×îÐ¡µÄÄ¿±ê,ÅÅÐòÑ¡Ôñ×îÐ¡Ä¿±ê
-        (vision_data->body_to_enemy_robot_yaw) = atan2(robot_center.y, robot_center.x); // Ä¿±êÖÐÐÄµÄyaw½Ç
+        // Ñ¡ï¿½ï¿½ï¿½ï¿½Ð·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä²ï¿½Öµï¿½ï¿½Ð¡ï¿½ï¿½Ä¿ï¿½ï¿½,ï¿½ï¿½ï¿½ï¿½Ñ¡ï¿½ï¿½ï¿½ï¿½Ð¡Ä¿ï¿½ï¿½
+        (vision_data->body_to_enemy_robot_yaw) = atan2(robot_center.y, robot_center.x); // Ä¿ï¿½ï¿½ï¿½ï¿½ï¿½Äµï¿½yawï¿½ï¿½
         fp32 yaw_error_min = fabs(
             (vision_data->body_to_enemy_robot_yaw) - vision_data->solve_trajectory.all_target_position_point[0].yaw);
         for (int i = 0; i < vision_data->solve_trajectory.armor_num; i++)
@@ -678,7 +678,7 @@ static void vision_data_process(vision_control_t* vision_data)
             }
         }
 
-        // ¸ù¾ÝËÙ¶È·½ÏòÑ¡ÔñÏÂÒ»¿é×°¼×°å
+        // ï¿½ï¿½ï¿½ï¿½ï¿½Ù¶È·ï¿½ï¿½ï¿½Ñ¡ï¿½ï¿½ï¿½ï¿½Ò»ï¿½ï¿½×°ï¿½×°ï¿½
         if (SELECT_ARMOR_DIR == 1 && fabs(vision_data->target_data.v_yaw) > SELECT_ARMOR_V_YAW_THRES)
         {
             fp32 distance = sqrt(pow(robot_center.x, 2) + pow(robot_center.y, 2));
@@ -698,7 +698,7 @@ static void vision_data_process(vision_control_t* vision_data)
                 }
             }
         }
-        // ½«Ñ¡ÔñµÄ×°¼×°åÊý¾Ý£¬¿½±´µ½ÔÆÌ¨Ãé×¼ÏòÁ¿
+        // ï¿½ï¿½Ñ¡ï¿½ï¿½ï¿½×°ï¿½×°ï¿½ï¿½ï¿½ï¿½Ý£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ì¨ï¿½ï¿½×¼ï¿½ï¿½ï¿½ï¿½
         vision_data->robot_gimbal_aim_vector.x = vision_data->solve_trajectory.all_target_position_point[
             select_targrt_num].x;
         vision_data->robot_gimbal_aim_vector.y = vision_data->solve_trajectory.all_target_position_point[
@@ -716,8 +716,8 @@ static void vision_data_process(vision_control_t* vision_data)
                                                          ? vision_data->target_data.r1
                                                          : vision_data->target_data.r2;
         }
-        // ¼ÆËã»úÆ÷ÈËpitchÖáÓëyawÖá½Ç¶È
-        // Ãé×¼×°¼×°å¶ÔÓ¦µÄ½Ç¶È
+        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½pitchï¿½ï¿½ï¿½ï¿½yawï¿½ï¿½Ç¶ï¿½
+        // ï¿½ï¿½×¼×°ï¿½×°ï¿½ï¿½Ó¦ï¿½Ä½Ç¶ï¿½
         vision_data->aim_armor_angle.gimbal_pitch = calc_target_position_pitch_angle(
             &vision_data->solve_trajectory,
             sqrt(pow(vision_data->robot_gimbal_aim_vector.x, 2) + pow(vision_data->robot_gimbal_aim_vector.y, 2)),
@@ -735,7 +735,7 @@ static void vision_data_process(vision_control_t* vision_data)
         //     vision_data->aim_armor_angle.gimbal_pitch = -0.31f;
         // }
 
-        // ¸ù¾ÝÃé×¼Ä¿±êÊÇ·ñÎªÇ°ÉÚÕ¾Ñ¡ÔñpitchÖá½Ç¶È¼ÆËã·½·¨
+        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½×¼Ä¿ï¿½ï¿½ï¿½Ç·ï¿½ÎªÇ°ï¿½ï¿½Õ¾Ñ¡ï¿½ï¿½pitchï¿½ï¿½Ç¶È¼ï¿½ï¿½ã·½ï¿½ï¿½
         if ( /*vision_data->target_data.id == ARMOR_OUTPOST ||*/
             AUTO_GIMBAL_YAW_MODE == 1 && fabs(vision_data->target_data.v_yaw) > 1.0f || AUTO_GIMBAL_YAW_MODE == 0 &&
             fabs(vision_data->target_data.v_yaw) > 5.0f)
@@ -762,7 +762,7 @@ static void vision_data_process(vision_control_t* vision_data)
         {
             vision_data->gimbal_vision_control.gimbal_pitch = vision_data->aim_armor_angle.gimbal_pitch;
         }
-        //µ±ÎªÃé×¼»úÆ÷ÈËÖÐÐÄÄ£Ê½ÇÒ×ªËÙ´óÓÚÒ»¶¨Öµ»òÕßµÐ·½»úÆ÷ÈË×ªËÙ¹ý¿ìÊ±->Ãé×¼µÐ·½»úÆ÷ÈËÖÐÐÄ
+        //ï¿½ï¿½Îªï¿½ï¿½×¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä£Ê½ï¿½ï¿½×ªï¿½Ù´ï¿½ï¿½ï¿½Ò»ï¿½ï¿½Öµï¿½ï¿½ï¿½ßµÐ·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½×ªï¿½Ù¹ï¿½ï¿½ï¿½Ê±->ï¿½ï¿½×¼ï¿½Ð·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         if (AUTO_GIMBAL_YAW_MODE == 1 && fabs(vision_data->target_data.v_yaw) > 1.0f || AUTO_GIMBAL_YAW_MODE == 0 &&
             fabs(vision_data->target_data.v_yaw) > 5.0f)
         {
@@ -776,50 +776,50 @@ static void vision_data_process(vision_control_t* vision_data)
         {
             vision_data->gimbal_vision_control.gimbal_yaw = vision_data->aim_armor_angle.gimbal_yaw;
         }
-        //¶¯Ì¬¸ú×ÙÇ°À¡
-        //Õý½»ÏòÁ¿
+        //ï¿½ï¿½Ì¬ï¿½ï¿½ï¿½ï¿½Ç°ï¿½ï¿½
+        //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         fp32 x_temp = -robot_center.y;
         fp32 y_temp = robot_center.x;
-        //ÏòÁ¿µ¥Î»»¯
+        //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Î»ï¿½ï¿½
         x_temp = x_temp / sqrt(pow(x_temp, 2) + pow(y_temp, 2));
         y_temp = y_temp / sqrt(pow(x_temp, 2) + pow(y_temp, 2));
-        //ÏßËÙ¶È×ª½ÇËÙ¶È
+        //ï¿½ï¿½ï¿½Ù¶ï¿½×ªï¿½ï¿½ï¿½Ù¶ï¿½
         vision_data->gimbal_vision_control.feed_forward_omega =
             (x_temp * vision_data->target_data.vx + y_temp * vision_data->target_data.vy) / sqrt(
                 pow(x_temp, 2) + pow(y_temp, 2));
     }
-    //ÅÐ¶Ï»÷´ò
+    //ï¿½Ð¶Ï»ï¿½ï¿½ï¿½
     vision_shoot_judge(vision_data);
 }
 
 /**
- * @brief ¸ù¾Ý¾àÀë ¹Û²âÆ÷ÊÇ·ñÊÕÁ² Î»ÖÃÊÇ·ñÕý Ãé×¼Î»ÖÃÎó²îÅÐ¶ÏÊÇ·ñ»÷´ò
+ * @brief ï¿½ï¿½ï¿½Ý¾ï¿½ï¿½ï¿½ ï¿½Û²ï¿½ï¿½ï¿½ï¿½Ç·ï¿½ï¿½ï¿½ï¿½ï¿½ Î»ï¿½ï¿½ï¿½Ç·ï¿½ï¿½ï¿½ ï¿½ï¿½×¼Î»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð¶ï¿½ï¿½Ç·ï¿½ï¿½ï¿½ï¿½
  *
- * @param shoot_judge ÊÓ¾õ½á¹¹Ìå
+ * @param shoot_judge ï¿½Ó¾ï¿½ï¿½á¹¹ï¿½ï¿½
  */
 static void vision_shoot_judge(vision_control_t* shoot_judge)
 {
-    //ÅÐ¶ÏÊÇ·ñÊ¶±ð
+    //ï¿½Ð¶ï¿½ï¿½Ç·ï¿½Ê¶ï¿½ï¿½
     if (shoot_judge->vision_target_appear_state == TARGET_APPEAR)
     {
         fp32 allow_attack_error_yaw = 0;
         fp32 allow_attack_error_pitch = 0;
         fp32 target_distance = sqrt(
             pow(shoot_judge->robot_gimbal_aim_vector.x, 2) + pow(shoot_judge->robot_gimbal_aim_vector.y, 2));
-        // ÅÐ¶ÏÄ¿±ê¾àÀëÊÇ·ñ¹ýÓÚÔ¶
+        // ï¿½Ð¶ï¿½Ä¿ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ç·ï¿½ï¿½ï¿½ï¿½Ô¶
         if (target_distance <= ALLOW_ATTACK_DISTANCE)
         {
-            // ÅÐ¶Ï¹Û²âÆ÷ÊÇ·ñÊÕÁ²
+            // ï¿½Ð¶Ï¹Û²ï¿½ï¿½ï¿½ï¿½Ç·ï¿½ï¿½ï¿½ï¿½ï¿½
             if (shoot_judge->target_data.p < ALLOE_ATTACK_P)
             {
-                // ¸ù¾ÝµÐ·½»úÆ÷ÈË°ë¾¶ºÍµ±Ç°Ãé×¼Î»ÖÃÅÐ¶ÏÊÇ·ñ¹ýÆ«
+                // ï¿½ï¿½ï¿½ÝµÐ·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ë°ë¾¶ï¿½Íµï¿½Ç°ï¿½ï¿½×¼Î»ï¿½ï¿½ï¿½Ð¶ï¿½ï¿½Ç·ï¿½ï¿½Æ«
                 fp32 diff_yaw_angle = fabs(shoot_judge->body_to_enemy_robot_yaw - shoot_judge->vision_angle_point->Yaw);
                 if (diff_yaw_angle >= PI)
                     diff_yaw_angle -= PI;
                 if (diff_yaw_angle <= fabs(atan2(shoot_judge->target_data.r1 - 0.1f, target_distance)) || shoot_judge->
                     target_data.v_yaw < 0.5)
                 {
-                    // ¸ù¾Ý×°¼×°å´óÐ¡ºÍ¾àÀëÅÐ¶ÏÔÊÐí·¢µ¯Îó²î½Ç
+                    // ï¿½ï¿½ï¿½ï¿½×°ï¿½×°ï¿½ï¿½Ð¡ï¿½Í¾ï¿½ï¿½ï¿½ï¿½Ð¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
                     // allow_attack_error_pitch = atan2f((ARMOR_HIGH - 0.02 / 2.0f), target_distance);
                     // allow_attack_error_pitch = 0.02f;
                     if (shoot_judge->target_data.v_yaw < 5.0f)
@@ -856,7 +856,7 @@ static void vision_shoot_judge(vision_control_t* shoot_judge)
                     fp32 yaw_error = shoot_judge->aim_armor_angle.gimbal_yaw - shoot_judge->vision_angle_point->Yaw;
                     fp32 pitch_error = shoot_judge->aim_armor_angle.gimbal_pitch - (shoot_judge->vision_angle_point->
                         Pitch);
-                    // Ð¡ÓÚÒ»½Ç¶È¿ªÊ¼»÷´ò
+                    // Ð¡ï¿½ï¿½Ò»ï¿½Ç¶È¿ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½
                     if (fabs(yaw_error) <= fabs(allow_attack_error_yaw) && fabs(pitch_error) <= fabs(
                         allow_attack_error_pitch))
                     {
@@ -915,9 +915,9 @@ void send_packet(vision_control_t* send)
     {
         return;
     }
-    //Ìí¼ÓCRC16µ½½áÎ²
+    //ï¿½ï¿½ï¿½ï¿½CRC16ï¿½ï¿½ï¿½ï¿½Î²
     append_CRC16_check_sum((uint8_t*)&send->send_packet, sizeof(send->send_packet));
-    //·¢ËÍÊý¾Ý
+    //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     CDC_Transmit_HS((uint8_t*)&send->send_packet, sizeof(send->send_packet));
 }
 
@@ -927,24 +927,24 @@ void receive_decode(uint8_t* buf, uint32_t len)
     {
         return;
     }
-    //CRCÐ£Ñé
+    //CRCÐ£ï¿½ï¿½
     if (verify_CRC16_check_sum(buf, len))
     {
         receive_packet_t temp_packet = {0};
-        // ¿½±´½ÓÊÕµ½µÄÊý¾Ýµ½ÁÙÊ±ÄÚ´æÖÐ
+        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Õµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ýµï¿½ï¿½ï¿½Ê±ï¿½Ú´ï¿½ï¿½ï¿½
         memcpy(&temp_packet, buf, sizeof(receive_packet_t));
         if (temp_packet.header == HIGH_TO_LOWER_HEAD)
         {
-            // Êý¾ÝÕýÈ·£¬½«ÁÙÊ±Êý¾Ý¿½±´µ½½ÓÊÕÊý¾Ý°üÖÐ
+            // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½ï¿½Ý¿ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ý°ï¿½ï¿½ï¿½
             memcpy(&vision_receive.receive_packet, &temp_packet, sizeof(receive_packet_t));
-            // ½ÓÊÕÊý¾ÝÊý¾Ý×´Ì¬±êÖ¾ÎªÎ´¶ÁÈ¡
+            // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½×´Ì¬ï¿½ï¿½Ö¾ÎªÎ´ï¿½ï¿½È¡
             vision_receive.receive_state = UNLOADED;
 
-            // ±£´æÊ±¼ä
+            // ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½
             vision_receive.last_receive_time = vision_receive.current_receive_time;
-            // ¼ÇÂ¼µ±Ç°½ÓÊÕÊý¾ÝµÄÊ±¼ä
+            // ï¿½ï¿½Â¼ï¿½ï¿½Ç°ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ýµï¿½Ê±ï¿½ï¿½
             vision_receive.current_receive_time = TIME_MS_TO_S(HAL_GetTick());
-            //¼ÆËãÊ±¼ä¼ä¸ô
+            //ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½ï¿½ï¿½
             vision_receive.interval_time = vision_receive.current_receive_time - vision_receive.last_receive_time;
         }
     }
@@ -959,15 +959,15 @@ void receive_decode(uint8_t* buf, uint32_t len)
 }
 
 /**
- * @brief ³õÊ¼»¯µ¯µÀ¼ÆËãµÄ²ÎÊý
+ * @brief ï¿½ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä²ï¿½ï¿½ï¿½
  *
- * @param solve_trajectory µ¯µÀ¼ÆËã½á¹¹Ìå
- * @param k1 µ¯µÀ²ÎÊý
- * @param init_flight_time ³õÊ¼·ÉÐÐÊ±¼ä¹À¼ÆÖµ
- * @param time_bias ¹ÌÓÐ¼ä¸ôÊ±¼ä
- * @param z_static yawÖáµç»úµ½Ç¹¿ÚË®Æ½ÃæµÄ´¹Ö±¾àÀë
- * @param distance_static Ç¹¿ÚÇ°ÍÆ¾àÀë
- * @param pitch_static Ç¹¿ÚpitchÖáÆ«²î
+ * @param solve_trajectory ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½á¹¹ï¿½ï¿½
+ * @param k1 ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+ * @param init_flight_time ï¿½ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½ï¿½ï¿½ï¿½Öµ
+ * @param time_bias ï¿½ï¿½ï¿½Ð¼ï¿½ï¿½Ê±ï¿½ï¿½
+ * @param z_static yawï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ç¹ï¿½ï¿½Ë®Æ½ï¿½ï¿½Ä´ï¿½Ö±ï¿½ï¿½ï¿½ï¿½
+ * @param distance_static Ç¹ï¿½ï¿½Ç°ï¿½Æ¾ï¿½ï¿½ï¿½
+ * @param pitch_static Ç¹ï¿½ï¿½pitchï¿½ï¿½Æ«ï¿½ï¿½
  */
 static void solve_trajectory_param_init(solve_trajectory_t* solve_trajectory, fp32 k1, fp32 init_flight_time,
                                         fp32 time_bias, fp32 z_static, fp32 distance_static, fp32 pitch_static)
@@ -983,68 +983,68 @@ static void solve_trajectory_param_init(solve_trajectory_t* solve_trajectory, fp
 
 
 /**
- * @brief ¼ÆËã×Óµ¯Âäµã
+ * @brief ï¿½ï¿½ï¿½ï¿½ï¿½Óµï¿½ï¿½ï¿½ï¿½
  * @author yuanluochen
  *
- * @param solve_trajectory µ¯µÀ¼ÆËã½á¹¹Ìå
- * @param x Ë®Æ½¾àÀë
- * @param bullet_speed µ¯ËÙ
- * @param theta Ñö½Ç
- * @return ×Óµ¯Âäµã
+ * @param solve_trajectory ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½á¹¹ï¿½ï¿½
+ * @param x Ë®Æ½ï¿½ï¿½ï¿½ï¿½
+ * @param bullet_speed ï¿½ï¿½ï¿½ï¿½
+ * @param theta ï¿½ï¿½ï¿½ï¿½
+ * @return ï¿½Óµï¿½ï¿½ï¿½ï¿½
  */
 static float calc_bullet_drop(solve_trajectory_t* solve_trajectory, float x, float bullet_speed, float theta)
 {
     solve_trajectory->flight_time = (float)((exp(solve_trajectory->k1 * x) - 1) / (
         solve_trajectory->k1 * bullet_speed * cos(theta)));
-    //¼ÆËã×Óµ¯Âäµã¸ß¶È
+    //ï¿½ï¿½ï¿½ï¿½ï¿½Óµï¿½ï¿½ï¿½ï¿½ß¶ï¿½
     fp32 bullet_drop_z = (float)(bullet_speed * sin(theta) * solve_trajectory->flight_time - 0.5f * GRAVITY * pow(
         solve_trajectory->flight_time, 2));
     return bullet_drop_z;
 }
 
 /**
- * @brief ¼ÆËãµ¯µÀÂäµã -- ÍêÈ«¿ÕÆø×èÁ¦Ä£ÐÍ ¸ÃÄ£ÐÍÊÊÓÃÓÚ´óÑö½Ç»÷´òµÄ»÷´ò
+ * @brief ï¿½ï¿½ï¿½ãµ¯ï¿½ï¿½ï¿½ï¿½ï¿½ -- ï¿½ï¿½È«ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä£ï¿½ï¿½ ï¿½ï¿½Ä£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ú´ï¿½ï¿½ï¿½ï¿½Ç»ï¿½ï¿½ï¿½Ä»ï¿½ï¿½ï¿½
  * @author yuanluochen
  *
- * @param solve_trajectory µ¯µÀ½âËã½á¹¹Ìå
- * @param x ¾àÀë
- * @param bullet_speed µ¯ËÙ
- * @param theta Ñö½Ç
- * @return µ¯µÀÂäµã
+ * @param solve_trajectory ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½á¹¹ï¿½ï¿½
+ * @param x ï¿½ï¿½ï¿½ï¿½
+ * @param bullet_speed ï¿½ï¿½ï¿½ï¿½
+ * @param theta ï¿½ï¿½ï¿½ï¿½
+ * @return ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
  */
 static float calc_bullet_drop_in_complete_air(solve_trajectory_t* solve_trajectory, float x, float bullet_speed,
                                               float theta)
 {
-    //×Óµ¯Âäµã¸ß¶È
+    //ï¿½Óµï¿½ï¿½ï¿½ï¿½ß¶ï¿½
     fp32 bullet_drop_z = 0;
-    //¼ÆËã×Ü·ÉÐÐÊ±¼ä
+    //ï¿½ï¿½ï¿½ï¿½ï¿½Ü·ï¿½ï¿½ï¿½Ê±ï¿½ï¿½
     solve_trajectory->flight_time = (float)((exp(solve_trajectory->k1 * x) - 1) / (
         solve_trajectory->k1 * bullet_speed * cos(theta)));
-    // printf("·ÉÐÐÊ±¼ä%f", solve_trajectory->flight_time);
+    // printf("ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½%f", solve_trajectory->flight_time);
     if (theta > 0)
     {
-        //²¹³¥¿ÕÆø×èÁ¦ÏµÊý ¶ÔÊúÖ±·½Ïò
-        //ÉÏÉý¹ý³ÌÖÐ ×Óµ¯ËÙ¶È·½ÏòÏòÁ¿µÄ½Ç¶ÈÖð½¥Ç÷½üÓÚ0£¬ÊúÖ±¿ÕÆø×èÁ¦ hat(f_z) = f_z * sin(theta) »áÇ÷½üÓÚÁã £¬Ë®Æ½¿ÕÆø×èÁ¦ hat(f_x) = f_x * cos(theta) »áÇ÷½üÓÚ f_x £¬ËùÒÔÒª¶ÔÊúÖ±¿ÕÆø×èÁ¦ÏµÊý½øÐÐ²¹³¥
+        //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Ö±ï¿½ï¿½ï¿½ï¿½
+        //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Óµï¿½ï¿½Ù¶È·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä½Ç¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½0ï¿½ï¿½ï¿½ï¿½Ö±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ hat(f_z) = f_z * sin(theta) ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ë®Æ½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ hat(f_x) = f_x * cos(theta) ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ f_x ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Òªï¿½ï¿½ï¿½ï¿½Ö±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½ï¿½ï¿½ï¿½Ð²ï¿½ï¿½ï¿½
         fp32 k_z = solve_trajectory->k1 * (1 / sin(theta));
-        // ÉÏÉý¶Î
-        // ³õÊ¼ÊúÖ±·ÉÐÐËÙ¶È
+        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+        // ï¿½ï¿½Ê¼ï¿½ï¿½Ö±ï¿½ï¿½ï¿½ï¿½ï¿½Ù¶ï¿½
         fp32 v_z_0 = bullet_speed * sin(theta);
-        // ¼ÆËãÉÏÉý¶Î×î´ó·ÉÐÐÊ±¼ä
+        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½
         fp32 max_flight_up_time = (1 / sqrt(k_z * GRAVITY)) * atan(sqrt(k_z / GRAVITY) * v_z_0);
-        // ÅÐ¶Ï×Ü·ÉÐÐÊ±¼äÊÇ·ñÐ¡ÓÚÉÏÉý×î´ó·ÉÐÐÊ±¼ä
+        // ï¿½Ð¶ï¿½ï¿½Ü·ï¿½ï¿½ï¿½Ê±ï¿½ï¿½ï¿½Ç·ï¿½Ð¡ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½
         if (solve_trajectory->flight_time <= max_flight_up_time)
         {
-            // ×Óµ¯´æÔÚÉÏÉý¶Î
+            // ï¿½Óµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
             bullet_drop_z = (1 / k_z) * log(
                 cos(sqrt(k_z * GRAVITY) * (max_flight_up_time - solve_trajectory->flight_time)) / cos(
                     sqrt(k_z * GRAVITY) * max_flight_up_time));
         }
         else
         {
-            // ³¬¹ý×î´óÉÏÉý·ÉÐÐÊ±¼ä -- ´æÔÚÏÂ½µ¶Î
-            // ¼ÆËã×î´ó¸ß¶È
+            // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½ -- ï¿½ï¿½ï¿½ï¿½ï¿½Â½ï¿½ï¿½ï¿½
+            // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ß¶ï¿½
             fp32 z_max = (1 / (2 * k_z)) * log(1 + (k_z / GRAVITY) * pow(v_z_0, 2));
-            // ¼ÆËãÏÂ½µ
+            // ï¿½ï¿½ï¿½ï¿½ï¿½Â½ï¿½
             bullet_drop_z = z_max - 0.5f * GRAVITY * pow((solve_trajectory->flight_time - max_flight_up_time), 2);
         }
     }
@@ -1057,22 +1057,22 @@ static float calc_bullet_drop_in_complete_air(solve_trajectory_t* solve_trajecto
 }
 
 /**
- * @brief ËÄ½×Áú¸ñ¿âËþ·¨ÄâºÏµ¯µÀ -- ÔÝÊ±²»ÄÜÓÃ£¨Ã»ÓÐ·ÉÐÐÊ±¼ä£©£¬¿ÉÒÔÓÃÀ´×ö¶Ô±ÈÓÃ
+ * @brief ï¿½Ä½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½ï¿½ -- ï¿½ï¿½Ê±ï¿½ï¿½ï¿½ï¿½ï¿½Ã£ï¿½Ã»ï¿½Ð·ï¿½ï¿½ï¿½Ê±ï¿½ä£©ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ô±ï¿½ï¿½ï¿½
  *
- * @param solve_trajectory µ¯µÀ½âËã½á¹¹Ìå
- * @param x ¾àÀë
- * @param z ¸ß¶È
- * @param bullet_speed µ¯ËÙ
- * @param theta Ñö½Ç
- * @return µ¯µÀÂäµã
+ * @param solve_trajectory ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½á¹¹ï¿½ï¿½
+ * @param x ï¿½ï¿½ï¿½ï¿½
+ * @param z ï¿½ß¶ï¿½
+ * @param bullet_speed ï¿½ï¿½ï¿½ï¿½
+ * @param theta ï¿½ï¿½ï¿½ï¿½
+ * @return ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
  */
 static float calc_bullet_drop_in_RK4(solve_trajectory_t* solve_trajectory, float x, float z, float bullet_speed,
                                      float theta)
 {
-    //ËãÒ»¸ö·ÉÐÐÊ±¼ä£¬ÓÃÍêÈ«¿ÕÆø×èÁ¦Ä£ÐÍÄâµÄ£¬¸ø×ÔÃéÔ¤²âÓÃµÄ
+    //ï¿½ï¿½Ò»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ä£¬ï¿½ï¿½ï¿½ï¿½È«ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä£ï¿½ï¿½ï¿½ï¿½Ä£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ô¤ï¿½ï¿½ï¿½Ãµï¿½
     solve_trajectory->flight_time = (float)((exp(solve_trajectory->k1 * x) - 1) / (
         solve_trajectory->k1 * bullet_speed * cos(theta)));
-    // ³õÊ¼»¯
+    // ï¿½ï¿½Ê¼ï¿½ï¿½
     fp32 cur_x = x;
     fp32 cur_z = z;
     fp32 p = tan(theta / 180 * PI);
@@ -1109,42 +1109,42 @@ static float calc_bullet_drop_in_RK4(solve_trajectory_t* solve_trajectory, float
 }
 
 /**
- * @brief ¶þÎ¬Æ½Ãæµ¯µÀÄ£ÐÍ£¬¼ÆËãpitchÖáµÄÑö½Ç£¬
+ * @brief ï¿½ï¿½Î¬Æ½ï¿½æµ¯ï¿½ï¿½Ä£ï¿½Í£ï¿½ï¿½ï¿½ï¿½ï¿½pitchï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ç£ï¿½
  * @author yuanluochen
  *
- * @param solve_tragectory µ¯µÀ¼ÆËã½á¹¹Ìå
- * @param x Ë®Æ½¾àÀë
- * @param z ÊúÖ±¾àÀë
- * @param x_offset ÒÔ»úÆ÷ÈË×ªÖá×ø±êÏµÎª¸¸×ø±êÏµ£¬ÒÔ·¢Éä×î´óËÙ¶ÈµãÎª×Ó×ø±êÏµµÄxÖáÆ«ÒÆÁ¿
- * @param z_offset ÒÔ»úÆ÷ÈË×ªÖá×ø±êÏµÎª¸¸×ø±êÏµ£¬ÒÔ·¢Éä×î´óËÙ¶ÈµãÎª×Ó×ø±êÏµµÄyÖáÆ«ÒÆÁ¿
- * @param theta_offset Ç¹¹Ü×°ÍáÁË£¬×°ÅäÎó²î²¹³¥
- * @param bullet_speed µ¯ËÙ
- * @param mode ¼ÆËãÄ£Ê½£º
-          ÖÃ 0 µ¥·½Ïò¿ÕÆø×èÁ¦Ä£ÐÍ
-          ÖÃ 1 ÍêÈ«¿ÕÆø×èÁ¦Ä£ÐÍ
-          ÖÃ 2 RK4
- * @return ·µ»ØpitchÖáÊýÖµ
+ * @param solve_tragectory ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½á¹¹ï¿½ï¿½
+ * @param x Ë®Æ½ï¿½ï¿½ï¿½ï¿½
+ * @param z ï¿½ï¿½Ö±ï¿½ï¿½ï¿½ï¿½
+ * @param x_offset ï¿½Ô»ï¿½ï¿½ï¿½ï¿½ï¿½×ªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ÏµÎªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½ï¿½Ô·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ù¶Èµï¿½Îªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½xï¿½ï¿½Æ«ï¿½ï¿½ï¿½ï¿½
+ * @param z_offset ï¿½Ô»ï¿½ï¿½ï¿½ï¿½ï¿½×ªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ÏµÎªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½ï¿½Ô·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ù¶Èµï¿½Îªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½yï¿½ï¿½Æ«ï¿½ï¿½ï¿½ï¿½
+ * @param theta_offset Ç¹ï¿½ï¿½×°ï¿½ï¿½ï¿½Ë£ï¿½×°ï¿½ï¿½ï¿½ï¿½î²¹ï¿½ï¿½
+ * @param bullet_speed ï¿½ï¿½ï¿½ï¿½
+ * @param mode ï¿½ï¿½ï¿½ï¿½Ä£Ê½ï¿½ï¿½
+          ï¿½ï¿½ 0 ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä£ï¿½ï¿½
+          ï¿½ï¿½ 1 ï¿½ï¿½È«ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä£ï¿½ï¿½
+          ï¿½ï¿½ 2 RK4
+ * @return ï¿½ï¿½ï¿½ï¿½pitchï¿½ï¿½ï¿½ï¿½Öµ
  */
 static float calc_target_position_pitch_angle(solve_trajectory_t* solve_trajectory, fp32 x, fp32 z, fp32 x_offset,
                                               fp32 z_offset, fp32 theta_offset, int mode)
 {
     int count = 0;
-    // ¼ÆËãÂäµã¸ß¶È
+    // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ß¶ï¿½
     float bullet_drop_z = 0;
-    //ÔÆÌ¨Ãé×¼ÏòÁ¿
+    //ï¿½ï¿½Ì¨ï¿½ï¿½×¼ï¿½ï¿½ï¿½ï¿½
     float aim_z = z;
 
-    // ¶þÎ¬Æ½ÃæµÄ´ò»÷½Ç
+    // ï¿½ï¿½Î¬Æ½ï¿½ï¿½Ä´ï¿½ï¿½ï¿½ï¿½
     float theta = 0;
-    // ¼ÆËãÖµÓëÕæÊµÖµÖ®¼äµÄÎó²î
+    // ï¿½ï¿½ï¿½ï¿½Öµï¿½ï¿½ï¿½ï¿½ÊµÖµÖ®ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     float calc_and_actual_error = 0;
-    // ±ÈÀýµü´ú·¨
+    // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     for (int i = 0; i < MAX_ITERATE_COUNT; i++)
     {
-        // ¼ÆËãÑö½Ç
+        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         theta = atan2(aim_z, x) + theta_offset;
-        // ×ø±êÏµ±ä»»£¬´Ó»úÆ÷ÈË×ªÖáÏµ±äÎª·¢Éä×î´óËÙ¶ÈÎ»ÖÃ×ø±êÏµ
-        // ¼ÆËã×Óµ¯Âäµã¸ß¶È
+        // ï¿½ï¿½ï¿½ï¿½Ïµï¿½ä»»ï¿½ï¿½ï¿½Ó»ï¿½ï¿½ï¿½ï¿½ï¿½×ªï¿½ï¿½Ïµï¿½ï¿½Îªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ù¶ï¿½Î»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµ
+        // ï¿½ï¿½ï¿½ï¿½ï¿½Óµï¿½ï¿½ï¿½ï¿½ß¶ï¿½
         if (mode == 1)
         {
             bullet_drop_z = calc_bullet_drop_in_complete_air(solve_trajectory,
@@ -1170,20 +1170,20 @@ static float calc_target_position_pitch_angle(solve_trajectory_t* solve_trajecto
                 (arm_sin_f32(theta) * x_offset + arm_cos_f32(theta) * z_offset);
         }
 
-        // ¼ÆËãÎó²î
+        // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         calc_and_actual_error = z - bullet_drop_z;
-        // ¶ÔÃé×¼¸ß¶È½øÐÐ²¹³¥
+        // ï¿½ï¿½ï¿½ï¿½×¼ï¿½ß¶È½ï¿½ï¿½Ð²ï¿½ï¿½ï¿½
         aim_z += calc_and_actual_error * ITERATE_SCALE_FACTOR;
-        // printf("µÚ%d´ÎÃé×¼£¬·¢ÉäÏµx:%f, z²¹³¥%f, z·¢ÉäÏµÂäµã%f ,z»úÌåÏµÂäµã%f\n", count, x - (arm_cos_f32(theta) * x_offset), (arm_sin_f32(theta) * x_offset + arm_cos_f32(theta) * z_offset), bullet_drop_z - (arm_sin_f32(theta) * x_offset + arm_cos_f32(theta) * z_offset), bullet_drop_z);
-        // ÅÐ¶ÏÎó²îÊÇ·ñ·ûºÏ¾«¶ÈÒªÇó
+        // printf("ï¿½ï¿½%dï¿½ï¿½ï¿½ï¿½×¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ïµx:%f, zï¿½ï¿½ï¿½ï¿½%f, zï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½ï¿½%f ,zï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½ï¿½%f\n", count, x - (arm_cos_f32(theta) * x_offset), (arm_sin_f32(theta) * x_offset + arm_cos_f32(theta) * z_offset), bullet_drop_z - (arm_sin_f32(theta) * x_offset + arm_cos_f32(theta) * z_offset), bullet_drop_z);
+        // ï¿½Ð¶ï¿½ï¿½ï¿½ï¿½ï¿½Ç·ï¿½ï¿½ï¿½Ï¾ï¿½ï¿½ï¿½Òªï¿½ï¿½
         count++;
         if (fabs(calc_and_actual_error) < PRECISION)
         {
             break;
         }
     }
-    // printf("x = %f, Ô­Ê¼pitch = %f, pitch = %f, µü´ú´ÎÊý = %d\n", x, -atan2(z, x) * 180 / 3.14 , -(theta * 180 / 3.14), count);
-    //ÓÉÓÚÎªÓÒÊÖÏµ£¬thetaÎªÏòÏÂÎªÕý£¬ËùÒÔÖÃ¸º
+    // printf("x = %f, Ô­Ê¼pitch = %f, pitch = %f, ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ = %d\n", x, -atan2(z, x) * 180 / 3.14 , -(theta * 180 / 3.14), count);
+    //ï¿½ï¿½ï¿½ï¿½Îªï¿½ï¿½ï¿½ï¿½Ïµï¿½ï¿½thetaÎªï¿½ï¿½ï¿½ï¿½Îªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ã¸ï¿½
     return -theta;
 }
 
@@ -1192,7 +1192,7 @@ static vision_receive_t* get_vision_receive_point(void)
     return &vision_receive;
 }
 
-//»ñÈ¡µ±Ç°ÊÓ¾õÊÇ·ñÊ¶±ðµ½Ä¿±ê
+//ï¿½ï¿½È¡ï¿½ï¿½Ç°ï¿½Ó¾ï¿½ï¿½Ç·ï¿½Ê¶ï¿½ï¿½Ä¿ï¿½ï¿½
 bool_t judge_vision_appear_target(void)
 {
     return vision_control.vision_target_appear_state == TARGET_APPEAR;
@@ -1215,14 +1215,14 @@ bool_t judge_appear_fire(void)
     return (vision_ctr_SP.Rx_data.mode == 2);
 }
 
-// »ñÈ¡ÉÏÎ»»úÔÆÌ¨ÃüÁî
+// ï¿½ï¿½È¡ï¿½ï¿½Î»ï¿½ï¿½ï¿½ï¿½Ì¨ï¿½ï¿½ï¿½ï¿½
 const gimbal_vision_control_t* get_vision_gimbal_point(void)
 {
     return &vision_control.gimbal_vision_control;
 }
 
 
-// »ñÈ¡ÉÏÎ»»ú·¢ÉäÃüÁî
+// ï¿½ï¿½È¡ï¿½ï¿½Î»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 const shoot_vision_control_t* get_vision_shoot_point(void)
 {
     return &vision_control.shoot_vision_control;
