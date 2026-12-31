@@ -539,8 +539,8 @@ void INS_task(void)
         vqf_output(&vqf_filter);
 
         INS.VQF_Yaw = vqf_filter.yaw * ANGLE_TO_RADIAN;
-        INS.VQF_Roll = vqf_filter.pitch * ANGLE_TO_RADIAN;
-        INS.VQF_Pitch = -vqf_filter.roll * ANGLE_TO_RADIAN;
+        INS.VQF_Roll = vqf_filter.roll * ANGLE_TO_RADIAN;
+        INS.VQF_Pitch = -vqf_filter.pitch * ANGLE_TO_RADIAN;
         INS.VQF_YawTotalAngle = vqf_filter.YawTotalAngle * ANGLE_TO_RADIAN;
     }
 
