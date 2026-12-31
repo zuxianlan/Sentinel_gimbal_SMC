@@ -430,6 +430,7 @@
 #include "INS_task.h"
 #include "controller.h"
 #include "QuaternionEKF.h"
+#include "VQF_filter.h"
 #include "bsp_PWM.h"
 
 INS_t INS;
@@ -464,6 +465,7 @@ void INS_Init(void)
     IMU_Param.flag = 1;
 
     IMU_QuaternionEKF_Init(10, 0.001, 10000000, 1, 0);
+    vqf_init(&vqf_filter, 0.001f);
     // imu heat init
     // pid_init(&TempCtrl, 2000, 300, 0, 1000, 20, 0, 0, 0, 0, 0, 0, 0);
     // HAL_TIM_PWM_Start(&htim10, TIM_CHANNEL_1);
@@ -527,6 +529,19 @@ void INS_task(void)
         INS.Roll = QEKF_INS.Pitch * ANGLE_TO_RADIAN;
         INS.Pitch = -QEKF_INS.Roll * ANGLE_TO_RADIAN;
         INS.YawTotalAngle = QEKF_INS.YawTotalAngle * ANGLE_TO_RADIAN;
+
+        if (dt > 0.0f && dt < 0.05f)
+        {
+            vqf_filter.gyrTs = dt;
+            vqf_filter.accTs = dt;
+        }
+        vqf_update(&vqf_filter, INS.Gyro[X], INS.Gyro[Y], INS.Gyro[Z], INS.Accel[X], INS.Accel[Y], INS.Accel[Z]);
+        vqf_output(&vqf_filter);
+
+        INS.VQF_Yaw = vqf_filter.yaw * ANGLE_TO_RADIAN;
+        INS.VQF_Roll = vqf_filter.pitch * ANGLE_TO_RADIAN;
+        INS.VQF_Pitch = -vqf_filter.roll * ANGLE_TO_RADIAN;
+        INS.VQF_YawTotalAngle = vqf_filter.YawTotalAngle * ANGLE_TO_RADIAN;
     }
 
     // temperature control

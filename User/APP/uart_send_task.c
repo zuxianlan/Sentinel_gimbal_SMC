@@ -7,6 +7,7 @@
 #include <stdio.h>
 
 #include "cmsis_os.h"
+#include "gimbal_task.h"
 #include "vofa.h"
 #include "chassis_task.h"
 #include "shoot_task.h"
@@ -16,6 +17,7 @@
 #include "gimbal_behaviour.h"
 #include "vision_task.h"
 #include "smc.h"
+#include "VQF_filter.h"
 
 //VOFA+���ͽṹ��
 SEND_Message send_message;
@@ -132,10 +134,26 @@ void UART_Send_feedback_update(SEND_Message *sendMessage)
     // sendMessage->v5 = gimbal_control.gimbal_pitch_j4310.dm_gimbal_motor.Feedforward_Omega;
     // sendMessage->v6 = gimbal_control.gimbal_vision_point->gimbal_pitch_acc;
     // sendMessage->v7 = gimbal_control.gimbal_pitch_j4310.dm_gimbal_motor.Feedforward_Torque;
-    send_message.v0 = fric_move.left_3508.motor.Target_Omega;
-    send_message.v1 = fric_move.left_3508.motor.Rx_Data.Now_Omega;
-    send_message.v2 = fric_move.left_3508.motor.Rx_Data.Now_Current;
-    send_message.v3 = fric_move.left_3508.motor.Target_Omega - fric_move.left_3508.motor.Rx_Data.Now_Omega;
+    // send_message.v0 = fric_move.left_3508.motor.Target_Omega;
+    // send_message.v1 = fric_move.left_3508.motor.Rx_Data.Now_Omega;
+    // send_message.v2 = fric_move.left_3508.motor.Rx_Data.Now_Current;
+    // send_message.v3 = fric_move.left_3508.motor.Target_Omega - fric_move.left_3508.motor.Rx_Data.Now_Omega;
+    send_message.v0  = gimbal_control.gimbal_INS_point->Yaw;
+    send_message.v1  = gimbal_control.gimbal_INS_point->Pitch;
+    send_message.v2  = gimbal_control.gimbal_INS_point->Roll;
+    send_message.v3  = gimbal_control.gimbal_INS_point->VQF_Yaw;
+    send_message.v4  = gimbal_control.gimbal_INS_point->VQF_Pitch;
+    send_message.v5  = gimbal_control.gimbal_INS_point->VQF_Roll;
+    send_message.v6  = vqf_filter.bias[0];
+    send_message.v7  = vqf_filter.bias[1];
+    send_message.v8  = vqf_filter.bias[2];
+    send_message.v9  = (float)vqf_filter.restDetected;
+    send_message.v10 = gimbal_control.gimbal_INS_point->Gyro[0];
+    send_message.v11 = gimbal_control.gimbal_INS_point->Gyro[1];
+    send_message.v12 = gimbal_control.gimbal_INS_point->Gyro[2];
+    send_message.v13 = gimbal_control.gimbal_INS_point->Accel[0];
+    send_message.v14 = gimbal_control.gimbal_INS_point->Accel[1];
+    send_message.v15 = gimbal_control.gimbal_INS_point->Accel[2];
 }
 
 

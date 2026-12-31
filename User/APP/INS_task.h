@@ -157,6 +157,11 @@ typedef struct
     float Pitch;
     float Yaw;
     float YawTotalAngle;
+
+    float VQF_Roll;
+    float VQF_Pitch;
+    float VQF_Yaw;
+    float VQF_YawTotalAngle;
 } INS_t;
 
 
