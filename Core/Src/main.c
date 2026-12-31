@@ -140,7 +140,7 @@ int main(void)
     HAL_TIM_Base_Start_IT(&htim12);
 
     /* BMI088��ʼ�� */
-    while (BMI088_init(&hspi2, 0) != BMI088_NO_ERROR)
+    while (BMI088_init(&hspi2, 1) != BMI088_NO_ERROR)
     {
         ;
     }

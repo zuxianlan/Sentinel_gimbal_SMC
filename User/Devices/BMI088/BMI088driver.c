@@ -150,23 +150,29 @@ void Calibrate_MPU_Offset(IMU_Data_t *bmi088)
 {
     static float startTime;
     static uint16_t CaliTimes = 6000; // 需要足够多的数据才能得到有效陀螺仪零偏校准结果
-	  static uint16_t acc_CaliTimes = 6000; // 需要足够多的数据才能得到有效加速度计零偏校准结果
     uint8_t buf[8] = {0, 0, 0, 0, 0, 0};
     int16_t bmi088_raw_temp;
     float gyroMax[3], gyroMin[3];
     float gNormTemp, gNormMax, gNormMin;
+    float accelSum[3] = {0.0f, 0.0f, 0.0f};
+    uint8_t timedOut = 0;
 
     startTime = DWT_GetTimeline_s();
     do
     {
         if (DWT_GetTimeline_s() - startTime > 10)
         {
-            // 校准超时
+            // 校准超时，回退到预标定值
             bmi088->GyroOffset[0] = GxOFFSET;
             bmi088->GyroOffset[1] = GyOFFSET;
             bmi088->GyroOffset[2] = GzOFFSET;
+            bmi088->AccelOffset[0] = AxOFFSET;
+            bmi088->AccelOffset[1] = AyOFFSET;
+            bmi088->AccelOffset[2] = AzOFFSET;
             bmi088->gNorm = gNORM;
+            bmi088->AccelScale = 9.81f / bmi088->gNorm;
             bmi088->TempWhenCali = 40;
+            timedOut = 1;
             break;
         }
 
@@ -175,16 +181,22 @@ void Calibrate_MPU_Offset(IMU_Data_t *bmi088)
         bmi088->GyroOffset[0] = 0;
         bmi088->GyroOffset[1] = 0;
         bmi088->GyroOffset[2] = 0;
+        accelSum[0] = 0.0f;
+        accelSum[1] = 0.0f;
+        accelSum[2] = 0.0f;
 
         for (uint16_t i = 0; i < CaliTimes; i++)
         {
             BMI088_accel_read_muli_reg(BMI088_ACCEL_XOUT_L, buf, 6);
             bmi088_raw_temp = (int16_t)((buf[1]) << 8) | buf[0];
             bmi088->Accel[0] = bmi088_raw_temp * BMI088_ACCEL_SEN;
+            accelSum[0] += bmi088->Accel[0];
             bmi088_raw_temp = (int16_t)((buf[3]) << 8) | buf[2];
             bmi088->Accel[1] = bmi088_raw_temp * BMI088_ACCEL_SEN;
+            accelSum[1] += bmi088->Accel[1];
             bmi088_raw_temp = (int16_t)((buf[5]) << 8) | buf[4];
             bmi088->Accel[2] = bmi088_raw_temp * BMI088_ACCEL_SEN;
+            accelSum[2] += bmi088->Accel[2];
             gNormTemp = sqrtf(bmi088->Accel[0] * bmi088->Accel[0] +
                               bmi088->Accel[1] * bmi088->Accel[1] +
                               bmi088->Accel[2] * bmi088->Accel[2]);
@@ -264,31 +276,33 @@ void Calibrate_MPU_Offset(IMU_Data_t *bmi088)
              fabsf(bmi088->GyroOffset[1]) > 0.01f ||
              fabsf(bmi088->GyroOffset[2]) > 0.01f);
 
+    if (timedOut)
+    {
+        return;
+    }
+
     // 根据标定结果校准加速度计标度因数
     bmi088->AccelScale = 9.81f / bmi088->gNorm;
-			
-		 for (uint16_t i = 0; i < acc_CaliTimes; i++)
-     {
-		     
-      BMI088_accel_read_muli_reg(BMI088_ACCEL_XOUT_L, buf, 6);
 
-      bmi088_raw_temp = (int16_t)((buf[1]) << 8) | buf[0];
-      bmi088->Accel[0] = bmi088_raw_temp * BMI088_ACCEL_SEN * bmi088->AccelScale;
-			bmi088->AccelOffset[0]=bmi088->AccelOffset[0]*0.8f+bmi088->Accel[0]*0.2f;//加速度一阶低通滤波
-			 
-      bmi088_raw_temp = (int16_t)((buf[3]) << 8) | buf[2];
-      bmi088->Accel[1] = bmi088_raw_temp * BMI088_ACCEL_SEN * bmi088->AccelScale;
-			bmi088->AccelOffset[1]=bmi088->AccelOffset[1]*0.8f+bmi088->Accel[1]*0.2f;//加速度一阶低通滤波
-			 
-      bmi088_raw_temp = (int16_t)((buf[5]) << 8) | buf[4];
-      bmi088->Accel[2] = bmi088_raw_temp * BMI088_ACCEL_SEN * bmi088->AccelScale;
-			bmi088->AccelOffset[2]=bmi088->AccelOffset[2]*0.8f+bmi088->Accel[2]*0.2f;//加速度一阶低通滤波
-		  	 
-			DWT_Delay(0.0005);		 
-		 }
-//    bmi088->AccelOffset[0]= AxOFFSET;
-//		bmi088->AccelOffset[1]= AyOFFSET;
-//		bmi088->AccelOffset[2]=0.0f;
+    // 仅在基本水平静止且零偏量级合理时更新加速度计 X/Y 零偏（|ax|,|ay| < 1.0 m/s^2，约 0.10g / 5.8°）
+    // 否则（如上电 Pitch 不为 0°）跳过在线加速度标定，保留预标定值，避免把重力分量误当零偏减去
+    float accelMean[3];
+    for (uint8_t i = 0; i < 3; i++)
+    {
+        accelMean[i] = (accelSum[i] / (float)CaliTimes) * bmi088->AccelScale;
+    }
+
+    if (fabsf(accelMean[0]) < 1.0f && fabsf(accelMean[1]) < 1.0f)
+    {
+        bmi088->AccelOffset[0] = accelMean[0];
+        bmi088->AccelOffset[1] = accelMean[1];
+    }
+    else
+    {
+        bmi088->AccelOffset[0] = AxOFFSET;
+        bmi088->AccelOffset[1] = AyOFFSET;
+    }
+    bmi088->AccelOffset[2] = 0.0f; // Z轴含重力，绝不减去
 }
 
 uint8_t bmi088_accel_init(void)
