@@ -168,6 +168,7 @@ void StartDefaultTask(void const * argument)
 void INS_Task(void const * argument)
 {
   /* USER CODE BEGIN INS_Task */
+  INS_Init();
   /* Infinite loop */
   for(;;)
   {
