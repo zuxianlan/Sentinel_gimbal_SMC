@@ -508,7 +508,21 @@ void INS_task(void)
         // 核心函数,EKF更新四元??
         IMU_QuaternionEKF_Update(INS.Gyro[X], INS.Gyro[Y], INS.Gyro[Z], INS.Accel[X], INS.Accel[Y], INS.Accel[Z], dt);
 
+        vqf_filter.gyrTs = (dt > 0.0f && dt < 0.05f) ? dt : 0.001f;
+        vqf_filter.accTs = vqf_filter.gyrTs;
+        vqf_update(&vqf_filter, INS.Gyro[X], INS.Gyro[Y], INS.Gyro[Z], INS.Accel[X], INS.Accel[Y], INS.Accel[Z]);
+        vqf_output(&vqf_filter);
+
+        INS.VQF_Yaw = vqf_filter.yaw * ANGLE_TO_RADIAN;
+        INS.VQF_Roll = vqf_filter.roll * ANGLE_TO_RADIAN;
+        INS.VQF_Pitch = -vqf_filter.pitch * ANGLE_TO_RADIAN;
+        INS.VQF_YawTotalAngle = vqf_filter.YawTotalAngle * ANGLE_TO_RADIAN;
+
+#if INS_USE_VQF
+        memcpy(INS.q, vqf_filter.q, sizeof(vqf_filter.q));
+#else
         memcpy(INS.q, QEKF_INS.q, sizeof(QEKF_INS.q));
+#endif
 
         // 机体系基向量??换到导航坐标系，??例选取??性系为???航??
         BodyFrameToEarthFrame(xb, INS.xn, INS.q);
@@ -525,23 +539,17 @@ void INS_task(void)
         BodyFrameToEarthFrame(INS.MotionAccel_b, INS.MotionAccel_n, INS.q); // ??换回导航系n
 
         // 获取最终数值
+#if INS_USE_VQF
+        INS.Yaw = INS.VQF_Yaw;
+        INS.Roll = INS.VQF_Roll;
+        INS.Pitch = INS.VQF_Pitch;
+        INS.YawTotalAngle = INS.VQF_YawTotalAngle;
+#else
         INS.Yaw = QEKF_INS.Yaw * ANGLE_TO_RADIAN;
         INS.Roll = QEKF_INS.Pitch * ANGLE_TO_RADIAN;
         INS.Pitch = -QEKF_INS.Roll * ANGLE_TO_RADIAN;
         INS.YawTotalAngle = QEKF_INS.YawTotalAngle * ANGLE_TO_RADIAN;
-
-        if (dt > 0.0f && dt < 0.05f)
-        {
-            vqf_filter.gyrTs = dt;
-            vqf_filter.accTs = dt;
-        }
-        vqf_update(&vqf_filter, INS.Gyro[X], INS.Gyro[Y], INS.Gyro[Z], INS.Accel[X], INS.Accel[Y], INS.Accel[Z]);
-        vqf_output(&vqf_filter);
-
-        INS.VQF_Yaw = vqf_filter.yaw * ANGLE_TO_RADIAN;
-        INS.VQF_Roll = vqf_filter.roll * ANGLE_TO_RADIAN;
-        INS.VQF_Pitch = -vqf_filter.pitch * ANGLE_TO_RADIAN;
-        INS.VQF_YawTotalAngle = vqf_filter.YawTotalAngle * ANGLE_TO_RADIAN;
+#endif
     }
 
     // temperature control

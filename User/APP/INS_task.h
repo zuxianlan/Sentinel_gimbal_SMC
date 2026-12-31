@@ -131,6 +131,9 @@
 
 #define INS_TASK_PERIOD 1
 
+// Attitude algorithm switch: 0 = EKF, 1 = VQF
+#define INS_USE_VQF 1
+
 typedef struct
 {
     float q[4]; // 四元数估计值
