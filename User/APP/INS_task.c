@@ -464,8 +464,11 @@ void INS_Init(void)
     IMU_Param.Roll = 0;
     IMU_Param.flag = 1;
 
-    IMU_QuaternionEKF_Init(10, 0.001, 10000000, 1, 0);
+#if INS_USE_VQF
     vqf_init(&vqf_filter, 0.001f);
+#else
+    IMU_QuaternionEKF_Init(10, 0.001, 10000000, 1, 0);
+#endif
     // imu heat init
     // pid_init(&TempCtrl, 2000, 300, 0, 1000, 20, 0, 0, 0, 0, 0, 0, 0);
     // HAL_TIM_PWM_Start(&htim10, TIM_CHANNEL_1);
@@ -506,8 +509,7 @@ void INS_task(void)
         INS.atanyz = atan2f(INS.Accel[Y], INS.Accel[Z]) * 180 / PI;
 
         // 核心函数,EKF更新四元??
-        IMU_QuaternionEKF_Update(INS.Gyro[X], INS.Gyro[Y], INS.Gyro[Z], INS.Accel[X], INS.Accel[Y], INS.Accel[Z], dt);
-
+#if INS_USE_VQF
         vqf_filter.gyrTs = (dt > 0.0f && dt < 0.05f) ? dt : 0.001f;
         vqf_filter.accTs = vqf_filter.gyrTs;
         vqf_update(&vqf_filter, INS.Gyro[X], INS.Gyro[Y], INS.Gyro[Z], INS.Accel[X], INS.Accel[Y], INS.Accel[Z]);
@@ -518,9 +520,10 @@ void INS_task(void)
         INS.VQF_Pitch = -vqf_filter.pitch * ANGLE_TO_RADIAN;
         INS.VQF_YawTotalAngle = vqf_filter.YawTotalAngle * ANGLE_TO_RADIAN;
 
-#if INS_USE_VQF
         memcpy(INS.q, vqf_filter.q, sizeof(vqf_filter.q));
 #else
+        IMU_QuaternionEKF_Update(INS.Gyro[X], INS.Gyro[Y], INS.Gyro[Z], INS.Accel[X], INS.Accel[Y], INS.Accel[Z], dt);
+
         memcpy(INS.q, QEKF_INS.q, sizeof(QEKF_INS.q));
 #endif
 
