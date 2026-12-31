@@ -138,9 +138,9 @@ void UART_Send_feedback_update(SEND_Message *sendMessage)
     // send_message.v1 = fric_move.left_3508.motor.Rx_Data.Now_Omega;
     // send_message.v2 = fric_move.left_3508.motor.Rx_Data.Now_Current;
     // send_message.v3 = fric_move.left_3508.motor.Target_Omega - fric_move.left_3508.motor.Rx_Data.Now_Omega;
-    send_message.v0  = gimbal_control.gimbal_INS_point->Yaw;
-    send_message.v1  = gimbal_control.gimbal_INS_point->Pitch;
-    send_message.v2  = gimbal_control.gimbal_INS_point->Roll;
+    send_message.v0  = QEKF_INS.Yaw * ANGLE_TO_RADIAN;
+    send_message.v1  = -QEKF_INS.Roll * ANGLE_TO_RADIAN;
+    send_message.v2  = QEKF_INS.Pitch * ANGLE_TO_RADIAN;
     send_message.v3  = gimbal_control.gimbal_INS_point->VQF_Yaw;
     send_message.v4  = gimbal_control.gimbal_INS_point->VQF_Pitch;
     send_message.v5  = gimbal_control.gimbal_INS_point->VQF_Roll;
