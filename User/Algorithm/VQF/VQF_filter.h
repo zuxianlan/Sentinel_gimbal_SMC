@@ -8,7 +8,6 @@
 
 #include <stdbool.h>
 #include <stdint.h>
-#include "All_define.h"
 
 typedef float vqf_real_t;
 typedef double vqf_double_t;

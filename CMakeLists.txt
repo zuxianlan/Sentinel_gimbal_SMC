@@ -59,6 +59,7 @@ include_directories(User/Algorithm/EKF
         User/Algorithm/PID
         User/Algorithm/VMC
         User/Algorithm/SMC
+        User/Algorithm/VQF
         User/Algorithm/Filter
         User/APP
         User/Bsp

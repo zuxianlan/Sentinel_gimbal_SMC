@@ -1,4 +1,4 @@
-#´ËÎÄ¼þ´ÓÄ£°å×Ô¶¯Éú³É! ÇëÎð¸ü¸Ä!
+#ï¿½ï¿½ï¿½Ä¼ï¿½ï¿½ï¿½Ä£ï¿½ï¿½ï¿½Ô¶ï¿½ï¿½ï¿½ï¿½ï¿½! ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½!
 set(CMAKE_SYSTEM_NAME Generic)
 set(CMAKE_SYSTEM_VERSION 1)
 cmake_minimum_required(VERSION 3.26)
@@ -59,6 +59,7 @@ include_directories(User/Algorithm/EKF
         User/Algorithm/PID
         User/Algorithm/VMC
         User/Algorithm/SMC
+        User/Algorithm/VQF
         User/Algorithm/Filter
         User/APP
         User/Bsp

@@ -10,6 +10,9 @@
 
 #define EPS FLT_EPSILON
 #define M_PIf       3.14159265358979323846f
+#ifndef RAD2DEG
+#define RAD2DEG     (180.0f / M_PIf)
+#endif
 
 struct VQF_FILTER_t vqf_filter;
 
